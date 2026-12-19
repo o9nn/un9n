@@ -17,9 +17,11 @@ public class UnrealEcho : ModuleRules
 		PublicIncludePaths.AddRange(
 			new string[] {
 				Path.Combine(UnrealEchoRoot, "Animation"),
+				Path.Combine(UnrealEchoRoot, "Animation/MetaHuman"),
 				Path.Combine(UnrealEchoRoot, "AssetManagement"),
 				Path.Combine(UnrealEchoRoot, "Audio"),
 				Path.Combine(UnrealEchoRoot, "Avatar"),
+				Path.Combine(UnrealEchoRoot, "Avatar/MetaHuman"),
 				Path.Combine(UnrealEchoRoot, "Character"),
 				Path.Combine(UnrealEchoRoot, "Consciousness"),
 				Path.Combine(UnrealEchoRoot, "Cosmetics"),
