@@ -156,8 +156,8 @@ dense cues were never answered. Each cue now has its own timer.
 **Routed by the character template.** `FCharacterMotion::BodyStandard` declares the body rig
 (`UE5Skeleton`, `Live2DCubism` or `None`) the same way `EFacialRigStandard` declares the face, and
 `CharacterRigDispatch::ApplyEmbodiment` routes both — so the template, not the caller, decides
-where the body lands. Three refusals mirror the face's ARKit refusal: a `UE5Skeleton` body on a
-mesh whose `SkeletonId` is not `UE5_Manny`/`MetaHuman` (Genesis and Mixamo name the joints
+where the body lands. Three refusals: a `UE5Skeleton` body on a mesh whose `SkeletonId` is not
+`UE5_Manny`/`MetaHuman` *and* that declares no `BoneRemap` (Genesis and Mixamo name the joints
 differently, so every bone write would silently miss), a Live2D body without a Live2D face (the
 body rides the face's shared parameters), and no declared body at all. `Validate()` reports all
 three. The dispatch stays stateless: the caller's `FDriver` owns time and passes its frame in.
@@ -167,9 +167,35 @@ the rig is not verified to have. It matters more for the body than for the face,
 backend skips missing bones silently and a missing `clavicle_l` looks exactly like a composed
 character who never raises her shoulders.
 
+**Every declarable rig is drivable.** `ARKit52` was a declared facial standard with no backend
+— the standard the asset spec commits the shipped avatar to — and dispatch refused it.
+`Backends/MasteryBackendARKit.h` now speaks it, using the MetaHuman backend's catalog weights
+wherever ARKit splits an action unit the same way and collapsing the AU onto ARKit's single shape
+where it doesn't. Per side, per AU, the same pose produces the same total on both rigs, with one
+structural exception: ARKit has no lip-tightener (AU23) shape, so `MouthTension` moves 0.5 vs
+0.9 for the same input. ARKit also cannot put asymmetry on the inner brow or the chin
+(`browInnerUp`, `mouthShrugLower` have no side); the smirk keeps its lean through the mouth
+corners, identically on both rigs (+0.201 at asymmetry 0.67). Every name it writes is checked
+against `Shapes52`, Apple's 52 — the asset guide's checklist had listed only 49, and now lists
+all 52.
+
+Rigs that speak no built-in vocabulary are driven through a rename table, never a guess:
+`Custom` faces rename an ARKit or MetaHuman decomposition (`CustomBaseStandard` +
+`CustomShapeMap`), and a `UE5Skeleton` body on another skeleton renames joints (`BoneRemap`).
+`Character/RigRemap.h` sums many-to-one mappings and writes each target once, so five UE5 spine
+joints on a three-bone Mixamo spine still receive the whole bend (4.0° in, 4.0° out; last-writer
+-wins would deliver 2.4°). `FindUnmappedShapes` / `FindUnmappedBones` list what a table leaves
+out. With no table, dispatch returns `MappingNotDeclared` and `Validate()` says why.
+
+`Tests/StandaloneRigCompleteness.cpp` enumerates every face × body combination (35) and checks
+that dispatch reaches the rig **exactly** when `Validate()` accepts the template: 9 are fully
+driven, 26 are refused with a reason, and none is accepted and then only partly driven. The
+harness was mutation-tested: summing replaced by overwriting, and each Custom validation rule
+removed in turn, are all caught.
+
 **Still not built:** the provider adapters (`UGameSkillTrainingSystem` → signal,
 `UGamingMasterySystem` → signal, `UReinforcementLearningBridge`'s `FCognitiveModulation` → affect
-channels), the multi-provider aggregator, and a MetaHuman backend. The signal contract is still
+channels) and the multi-provider aggregator. The signal contract is still
 fed by synthetic data in tests rather than by live systems — that is the next increment, and it is
 mechanical now that the contract is fixed.
 

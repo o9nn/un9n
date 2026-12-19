@@ -309,14 +309,35 @@ enum class EFacialRigStandard : uint8
     MetaHumanControlRig,
     /** Live2D Cubism 2D deformation parameters. Different semantics entirely - not 3D shapes. */
     Live2DCubism,
-    /** A bespoke blendshape set; requires a hand-written mapping. */
+    /** A bespoke blendshape set, driven by renaming a base standard (see CustomShapeMap). */
     Custom,
     None
+};
+
+/**
+ * One entry of a rename table: the name a reference backend writes (From), the name the actual
+ * rig exposes (To), and a gain. Several entries may share a To - their contributions are summed,
+ * which is what collapsing two reference shapes (or two spine joints) onto one rig control means.
+ */
+struct FRigNameMapping
+{
+    FString From;
+    FString To;
+    float Weight = 1.0f;
 };
 
 struct FCharacterExpression
 {
     EFacialRigStandard Standard = EFacialRigStandard::None;
+
+    /** Custom only: the standard whose action-unit decomposition the bespoke rig is mapped FROM.
+     *  Must be ARKit52 or MetaHumanControlRig. A custom rig reuses a verified decomposition and
+     *  supplies only names, rather than re-deriving how each AU splits across shapes. */
+    EFacialRigStandard CustomBaseStandard = EFacialRigStandard::None;
+
+    /** Custom only: base-standard shape name -> this rig's shape name. A base shape with no entry
+     *  is never written; CharacterRigDispatch::FindUnmappedShapes lists those. */
+    TArray<FRigNameMapping> CustomShapeMap;
 
     /** Number of blendshapes/parameters the rig actually exposes. ARKit is 52; a partial rig
      *  exposing fewer is common and means some action units simply cannot be hit. */
@@ -349,8 +370,9 @@ enum class EBodyRigStandard : uint8
     None
 };
 
-/** SkeletonIds whose joint names UE5Skeleton writes. Genesis, Mixamo and others name the same
- *  joints differently ("hip", "abdomenLower", "mixamorig:Spine") and need a mapping first. */
+/** SkeletonIds whose joint names UE5Skeleton writes natively. Genesis, Mixamo and others name the
+ *  same joints differently ("hip", "abdomenLower", "mixamorig:Spine") and are driven through
+ *  FCharacterMotion::BoneRemap instead. */
 inline bool IsUE5BodySkeleton(const FString& SkeletonId)
 {
     return SkeletonId == FString(TEXT("UE5_Manny")) || SkeletonId == FString(TEXT("MetaHuman"));
@@ -370,6 +392,13 @@ struct FCharacterMotion
      *  makes no claim. Only meaningful for UE5Skeleton; Live2D body motion is checked through
      *  Expression.VerifiedShapeNames, since it rides the face's parameters. */
     TArray<FString> VerifiedBoneNames;
+
+    /** UE5Skeleton on a non-UE5 skeleton: UE5 joint name -> this skeleton's joint name. Several
+     *  UE5 joints may map to one (five spine_0N onto a three-bone spine); their rotation offsets
+     *  are summed, which is correct for the few-degree offsets the body layer writes. Joints
+     *  with no entry are not driven; CharacterRigDispatch::FindUnmappedBones lists them. Empty on
+     *  a non-UE5 skeleton means the body is refused. VerifiedBoneNames uses the mapped names. */
+    TArray<FRigNameMapping> BoneRemap;
 
     /** Named poses extracted from action-pose reference (guard, jab, idle...). */
     TArray<FString> PoseLibraryPaths;
@@ -453,17 +482,23 @@ struct FCharacterTemplate
                                  "no backend to target."));
             ++Problems;
         }
-        // A standard can be declared and still have no implementation in this module. ARKit52 and
-        // Custom are real, common rig standards with no backend here, and the failure mode is
-        // silent: a near-miss backend would write curve names the rig has never heard of and
-        // produce a completely motionless face. Say so at validation time rather than at runtime.
-        if (Expression.Standard == EFacialRigStandard::ARKit52 ||
-            Expression.Standard == EFacialRigStandard::Custom)
+        // A Custom rig is driven by renaming a base standard's output. Without a usable base or
+        // any names, every write would go nowhere - a motionless face with clean logs.
+        if (Expression.Standard == EFacialRigStandard::Custom)
         {
-            OutProblems.Add(TEXT("Declared facial rig standard has no backend in this module - "
-                                 "only Live2DCubism and MetaHumanControlRig are implemented. A "
-                                 "mapping must be written before this character can be driven."));
-            ++Problems;
+            if (Expression.CustomBaseStandard != EFacialRigStandard::ARKit52 &&
+                Expression.CustomBaseStandard != EFacialRigStandard::MetaHumanControlRig)
+            {
+                OutProblems.Add(TEXT("Custom facial rig needs CustomBaseStandard = ARKit52 or "
+                                     "MetaHumanControlRig - the decomposition it is renamed from."));
+                ++Problems;
+            }
+            if (Expression.CustomShapeMap.Num() == 0)
+            {
+                OutProblems.Add(TEXT("Custom facial rig has an empty CustomShapeMap - no shape "
+                                     "would ever be written."));
+                ++Problems;
+            }
         }
         // The body is where the binding says expertise is MOST legible. Without a declared body
         // rig the character renders mastery through the face alone - the "smugness, not skill"
@@ -476,11 +511,11 @@ struct FCharacterTemplate
             ++Problems;
         }
         if (Motion.BodyStandard == EBodyRigStandard::UE5Skeleton &&
-            !IsUE5BodySkeleton(Geometry.SkeletonId))
+            !IsUE5BodySkeleton(Geometry.SkeletonId) && Motion.BoneRemap.Num() == 0)
         {
             OutProblems.Add(TEXT("Body rig is UE5Skeleton but the mesh skeleton is not UE5_Manny or "
-                                 "MetaHuman - its joints are named differently, and every bone "
-                                 "write would silently miss. Retarget, or write a mapping."));
+                                 "MetaHuman and no BoneRemap is declared - its joints are named "
+                                 "differently, and every bone write would silently miss."));
             ++Problems;
         }
         if (Motion.BodyStandard == EBodyRigStandard::Live2DCubism &&

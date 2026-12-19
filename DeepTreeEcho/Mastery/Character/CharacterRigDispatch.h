@@ -24,8 +24,15 @@
 // MetaHuman backend writes curve names like "browRaiseInner" to a rig that only knows
 // "browInnerUp": every write silently no-ops and the character sits there with a perfectly still
 // face while the logs stay clean. StandaloneMetaHumanBackend already asserts the two vocabularies
-// are distinct for exactly this reason. So an undeclared or unimplemented standard is refused
-// explicitly rather than approximated.
+// are distinct for exactly this reason. So every declared standard gets its own vocabulary
+// (ARKit52 has MasteryBackendARKit), and a rig that speaks none of them - a Custom face, or a
+// UE5Skeleton body on a Genesis or Mixamo skeleton - is driven only through an explicit rename
+// table in the template (RigRemap.h). With no table it is refused, never approximated.
+//
+// COMPLETENESS
+//
+// Every EFacialRigStandard x EBodyRigStandard combination either reaches a rig or is refused for
+// a reason the template's Validate() also reports; StandaloneRigCompleteness enumerates them.
 
 #pragma once
 
@@ -34,7 +41,9 @@
 #include "../MasteryEmbodimentPose.h"
 #include "../Backends/MelodyLive2DBackend.h"
 #include "../Backends/MasteryBackendMetaHuman.h"
+#include "../Backends/MasteryBackendARKit.h"
 #include "../Backends/MasteryBackendBody.h"
+#include "RigRemap.h"
 
 /** Outcome of a dispatch attempt. Every non-Applied value means nothing was written. */
 enum class ERigDispatchResult : uint8
@@ -43,12 +52,17 @@ enum class ERigDispatchResult : uint8
     Applied = 0,
     /** Template declares EFacialRigStandard::None - there is nothing to target. */
     NoStandardDeclared,
-    /** Standard is real but this module implements no backend for it (ARKit52, Custom). */
+    /** The declared standard cannot be realized on this template as declared: a Live2D body
+     *  without a Live2D face. */
     NoBackendForStandard,
     /** Standard is supported but the caller supplied no sink of the matching type. */
     SinkNotSupplied,
     /** Body only: a body rig is declared but no FBodyMotionFrame was supplied to realize. */
     MotionNotSupplied,
+    /** The rig speaks no built-in vocabulary and the template supplies no usable rename table:
+     *  a Custom face without CustomBaseStandard/CustomShapeMap, or a UE5Skeleton body on a
+     *  non-UE5 skeleton without BoneRemap. */
+    MappingNotDeclared,
 };
 
 /** Face and body are declared separately in the template, so they succeed or fail separately. */
@@ -68,15 +82,29 @@ namespace CharacterRigDispatch
         case ERigDispatchResult::NoStandardDeclared:   return TEXT("NoStandardDeclared");
         case ERigDispatchResult::NoBackendForStandard: return TEXT("NoBackendForStandard");
         case ERigDispatchResult::MotionNotSupplied:    return TEXT("MotionNotSupplied");
+        case ERigDispatchResult::MappingNotDeclared:   return TEXT("MappingNotDeclared");
         default:                                       return TEXT("SinkNotSupplied");
         }
     }
 
-    /** True if this module can drive the given standard at all. */
+    /** True if this module can drive the given standard at all (Custom given a mapping). */
     inline bool IsStandardSupported(EFacialRigStandard Standard)
     {
-        return Standard == EFacialRigStandard::Live2DCubism
-            || Standard == EFacialRigStandard::MetaHumanControlRig;
+        return Standard != EFacialRigStandard::None;
+    }
+
+    /** True if a Custom face's declared base and map are usable. */
+    inline bool HasUsableCustomMapping(const FCharacterExpression& E)
+    {
+        return (E.CustomBaseStandard == EFacialRigStandard::ARKit52 ||
+                E.CustomBaseStandard == EFacialRigStandard::MetaHumanControlRig)
+            && E.CustomShapeMap.Num() > 0;
+    }
+
+    /** True if a UE5Skeleton body can be realized on this template's skeleton. */
+    inline bool HasUsableSkeleton(const FCharacterTemplate& T)
+    {
+        return IsUE5BodySkeleton(T.Geometry.SkeletonId) || T.Motion.BoneRemap.Num() > 0;
     }
 
     /**
@@ -91,7 +119,7 @@ namespace CharacterRigDispatch
     inline ERigDispatchResult ApplyFace(const FCharacterTemplate& Template,
                                         const FMasteryEmbodimentPose& Pose,
                                         IMelodyRigSink* Live2DSink,
-                                        IMetaHumanRigSink* MetaHumanSink,
+                                        IFacialCurveSink* CurveSink,
                                         const MasteryBackendBody::FLive2DBodyOffsets* Live2DBody)
     {
         switch (Template.Expression.Standard)
@@ -105,18 +133,45 @@ namespace CharacterRigDispatch
             return ERigDispatchResult::Applied;
 
         case EFacialRigStandard::MetaHumanControlRig:
-            if (MetaHumanSink == nullptr)
+            if (CurveSink == nullptr)
             {
                 return ERigDispatchResult::SinkNotSupplied;
             }
-            MasteryBackendMetaHuman::ApplyPose(*MetaHumanSink, Pose);
+            MasteryBackendMetaHuman::ApplyPose(*CurveSink, Pose);
             return ERigDispatchResult::Applied;
 
         case EFacialRigStandard::ARKit52:
+            if (CurveSink == nullptr)
+            {
+                return ERigDispatchResult::SinkNotSupplied;
+            }
+            MasteryBackendARKit::ApplyPose(*CurveSink, Pose);
+            return ERigDispatchResult::Applied;
+
         case EFacialRigStandard::Custom:
-            // Deliberately NOT routed to the MetaHuman backend. See the header note on near
-            // misses: a wrong-vocabulary write is silent, and silence reads as "working".
-            return ERigDispatchResult::NoBackendForStandard;
+        {
+            // Never guessed: a Custom rig is driven only through its declared rename table, from
+            // a base whose decomposition is already verified. See the header note on near misses.
+            if (!HasUsableCustomMapping(Template.Expression))
+            {
+                return ERigDispatchResult::MappingNotDeclared;
+            }
+            if (CurveSink == nullptr)
+            {
+                return ERigDispatchResult::SinkNotSupplied;
+            }
+            RigRemap::FCurveSink Renamed(*CurveSink, Template.Expression.CustomShapeMap);
+            if (Template.Expression.CustomBaseStandard == EFacialRigStandard::ARKit52)
+            {
+                MasteryBackendARKit::ApplyPose(Renamed, Pose);
+            }
+            else
+            {
+                MasteryBackendMetaHuman::ApplyPose(Renamed, Pose);
+            }
+            Renamed.Flush();
+            return ERigDispatchResult::Applied;
+        }
 
         default:
             return ERigDispatchResult::NoStandardDeclared;
@@ -124,13 +179,14 @@ namespace CharacterRigDispatch
     }
     } // namespace Detail
 
-    /** Face only. Kept for callers with no body layer; ApplyEmbodiment is the full route. */
+    /** Face only. Kept for callers with no body layer; ApplyEmbodiment is the full route.
+     *  CurveSink receives MetaHuman, ARKit or Custom curves - whichever the template declares. */
     inline ERigDispatchResult ApplyPose(const FCharacterTemplate& Template,
                                         const FMasteryEmbodimentPose& Pose,
                                         IMelodyRigSink* Live2DSink,
-                                        IMetaHumanRigSink* MetaHumanSink)
+                                        IFacialCurveSink* CurveSink)
     {
-        return Detail::ApplyFace(Template, Pose, Live2DSink, MetaHumanSink, nullptr);
+        return Detail::ApplyFace(Template, Pose, Live2DSink, CurveSink, nullptr);
     }
 
     /**
@@ -145,15 +201,15 @@ namespace CharacterRigDispatch
      * whichever backend ran last. So a Live2D body only reaches the rig if the Live2D face does,
      * and reports the face's outcome.
      *
-     * A UE5Skeleton body on a mesh whose SkeletonId is not UE5_Manny/MetaHuman is REFUSED rather
-     * than attempted, mirroring the ARKit refusal above: those bone names would not exist, every
-     * write would no-op, and a motionless body is exactly what expertise looks like.
+     * A UE5Skeleton body on a mesh whose SkeletonId is not UE5_Manny/MetaHuman goes through
+     * Motion.BoneRemap, and is REFUSED when there is none: the UE5 bone names would not exist,
+     * every write would no-op, and a motionless body is exactly what expertise looks like.
      */
     inline FEmbodimentDispatchResult ApplyEmbodiment(const FCharacterTemplate& Template,
                                                      const FMasteryEmbodimentPose& Pose,
                                                      const FBodyMotionFrame* Body,
                                                      IMelodyRigSink* Live2DSink,
-                                                     IMetaHumanRigSink* MetaHumanSink,
+                                                     IFacialCurveSink* CurveSink,
                                                      IBodySkeletonSink* SkeletonSink)
     {
         FEmbodimentDispatchResult R;
@@ -164,15 +220,15 @@ namespace CharacterRigDispatch
         const MasteryBackendBody::FLive2DBodyOffsets Offsets =
             bLive2DBody ? MasteryBackendBody::ToLive2D(*Body) : MasteryBackendBody::FLive2DBodyOffsets();
 
-        R.Face = Detail::ApplyFace(Template, Pose, Live2DSink, MetaHumanSink,
+        R.Face = Detail::ApplyFace(Template, Pose, Live2DSink, CurveSink,
                                    bLive2DBody ? &Offsets : nullptr);
 
         switch (Template.Motion.BodyStandard)
         {
         case EBodyRigStandard::UE5Skeleton:
-            if (!IsUE5BodySkeleton(Template.Geometry.SkeletonId))
+            if (!HasUsableSkeleton(Template))
             {
-                R.Body = ERigDispatchResult::NoBackendForStandard;
+                R.Body = ERigDispatchResult::MappingNotDeclared;
             }
             else if (Body == nullptr)
             {
@@ -182,9 +238,16 @@ namespace CharacterRigDispatch
             {
                 R.Body = ERigDispatchResult::SinkNotSupplied;
             }
-            else
+            else if (IsUE5BodySkeleton(Template.Geometry.SkeletonId))
             {
                 MasteryBackendBody::ApplyToSkeleton(*SkeletonSink, *Body);
+                R.Body = ERigDispatchResult::Applied;
+            }
+            else
+            {
+                RigRemap::FSkeletonSink Renamed(*SkeletonSink, Template.Motion.BoneRemap);
+                MasteryBackendBody::ApplyToSkeleton(Renamed, *Body);
+                Renamed.Flush();
                 R.Body = ERigDispatchResult::Applied;
             }
             break;
@@ -237,7 +300,7 @@ namespace CharacterRigDispatch
 
         // Recording sink that accepts everything, so we learn what the backend WOULD drive on a
         // fully-featured rig rather than what it settles for on this one.
-        struct FProbe : public IMelodyRigSink, public IMetaHumanRigSink
+        struct FProbe : public IMelodyRigSink, public IFacialCurveSink
         {
             TArray<FString> Written;
             bool HasParameter(const FString&) const override { return true; }
@@ -323,6 +386,83 @@ namespace CharacterRigDispatch
         for (int32 i = 0; i < Probe.Written.Num(); ++i)
         {
             if (!Template.Motion.VerifiedBoneNames.Contains(Probe.Written[i]))
+            {
+                Missing.Add(Probe.Written[i]);
+            }
+        }
+        return Missing;
+    }
+
+    /**
+     * Pre-flight check for a Custom face: which shapes would the BASE backend drive that
+     * CustomShapeMap does not rename? Those action units never reach the rig, silently - the
+     * same invisible loss FindUnverifiedParameters exists for, one layer earlier.
+     *
+     * Empty when the face is not Custom or the mapping is unusable (Validate reports that).
+     */
+    inline TArray<FString> FindUnmappedShapes(const FCharacterTemplate& Template)
+    {
+        TArray<FString> Missing;
+        if (Template.Expression.Standard != EFacialRigStandard::Custom ||
+            !HasUsableCustomMapping(Template.Expression))
+        {
+            return Missing;
+        }
+
+        struct FCurveProbe : public IFacialCurveSink
+        {
+            TArray<FString> Written;
+            bool HasCurve(const FString&) const override { return true; }
+            void SetCurve(const FString& Name, float) override { Written.AddUnique(Name); }
+        };
+
+        // Which curves a backend drives does not depend on the pose's values.
+        FCurveProbe Probe;
+        if (Template.Expression.CustomBaseStandard == EFacialRigStandard::ARKit52)
+        {
+            MasteryBackendARKit::ApplyPose(Probe, FMasteryEmbodimentPose::Neutral());
+        }
+        else
+        {
+            MasteryBackendMetaHuman::ApplyPose(Probe, FMasteryEmbodimentPose::Neutral());
+        }
+
+        for (int32 i = 0; i < Probe.Written.Num(); ++i)
+        {
+            if (RigRemap::Find(Template.Expression.CustomShapeMap, Probe.Written[i]) == nullptr)
+            {
+                Missing.Add(Probe.Written[i]);
+            }
+        }
+        return Missing;
+    }
+
+    /**
+     * Pre-flight check for a remapped body: which UE5 joints would the skeleton backend drive
+     * that BoneRemap does not map? Empty when the skeleton is native UE5 or there is no remap.
+     */
+    inline TArray<FString> FindUnmappedBones(const FCharacterTemplate& Template)
+    {
+        TArray<FString> Missing;
+        if (Template.Motion.BodyStandard != EBodyRigStandard::UE5Skeleton ||
+            IsUE5BodySkeleton(Template.Geometry.SkeletonId) ||
+            Template.Motion.BoneRemap.Num() == 0)
+        {
+            return Missing;
+        }
+
+        struct FBoneProbe : public IBodySkeletonSink
+        {
+            TArray<FString> Written;
+            bool HasBone(const FString&) const override { return true; }
+            void SetBoneRotationOffset(const FString& Bone, float, float, float) override { Written.AddUnique(Bone); }
+        };
+
+        FBoneProbe Probe;
+        MasteryBackendBody::ApplyToSkeleton(Probe, FBodyMotionFrame());
+        for (int32 i = 0; i < Probe.Written.Num(); ++i)
+        {
+            if (RigRemap::Find(Template.Motion.BoneRemap, Probe.Written[i]) == nullptr)
             {
                 Missing.Add(Probe.Written[i]);
             }

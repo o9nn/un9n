@@ -28,21 +28,15 @@
 
 #include "CoreMinimal.h"
 #include "../MasteryEmbodimentPose.h"
+#include "FacialCurveSink.h"
 
 /**
- * Rig-facing sink, mirroring IMelodyRigSink. Implemented against a MetaHuman control rig, a
- * DNA-calibrated face component, or a test double.
+ * Rig-facing sink for a MetaHuman control rig, a DNA-calibrated face component, or a test
+ * double. Kept as a named type for existing callers; it adds nothing to IFacialCurveSink, because
+ * what makes a rig "MetaHuman" is the vocabulary written to it, which the template declares.
  */
-class IMetaHumanRigSink
+class IMetaHumanRigSink : public IFacialCurveSink
 {
-public:
-    virtual ~IMetaHumanRigSink() = default;
-
-    /** True if the rig exposes this control curve. */
-    virtual bool HasCurve(const FString& CurveName) const = 0;
-
-    /** Set a control curve value, normally [0,1]. Only called after HasCurve() returns true. */
-    virtual void SetCurve(const FString& CurveName, float Value) = 0;
 };
 
 namespace MasteryBackendMetaHuman
@@ -78,7 +72,7 @@ namespace MasteryBackendMetaHuman
 
     /** Write only if the rig exposes the curve, so a partial rig degrades one channel rather
      *  than erroring or writing to the wrong control. */
-    inline void Apply(IMetaHumanRigSink& Rig, const FString& Curve, float Value)
+    inline void Apply(IFacialCurveSink& Rig, const FString& Curve, float Value)
     {
         if (Rig.HasCurve(Curve))
         {
@@ -93,7 +87,7 @@ namespace MasteryBackendMetaHuman
      * affect is asymmetric; a perfectly mirrored face reads as synthetic. Bias is added to the
      * left and subtracted from the right, matching the catalog's "(asym)" modifier.
      */
-    inline void ApplyLR(IMetaHumanRigSink& Rig, const TCHAR* BaseName, float Value, float AsymBias)
+    inline void ApplyLR(IFacialCurveSink& Rig, const TCHAR* BaseName, float Value, float AsymBias)
     {
         Apply(Rig, FString(BaseName) + TEXT("L"), Value + AsymBias);
         Apply(Rig, FString(BaseName) + TEXT("R"), Value - AsymBias);
@@ -107,7 +101,7 @@ namespace MasteryBackendMetaHuman
      * an unmeasured character physically cannot pull a confident expression, because the
      * amplitude is not available to her.
      */
-    inline void ApplyPose(IMetaHumanRigSink& Rig, const FMasteryEmbodimentPose& Pose)
+    inline void ApplyPose(IFacialCurveSink& Rig, const FMasteryEmbodimentPose& Pose)
     {
         const float I = FMath::Clamp(Pose.ExpressionIntensity, 0.0f, 1.0f);
         const float Asym = I * Pose.Asymmetry * 0.10f;

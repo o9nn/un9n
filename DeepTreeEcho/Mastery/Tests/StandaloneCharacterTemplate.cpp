@@ -100,10 +100,19 @@ FCharacterTemplate BuildableTemplate(EFacialRigStandard Standard)
     {
         T.Motion.BodyStandard = EBodyRigStandard::Live2DCubism;
     }
-    else if (Standard == EFacialRigStandard::MetaHumanControlRig)
+    else if (Standard == EFacialRigStandard::MetaHumanControlRig ||
+             Standard == EFacialRigStandard::ARKit52)
     {
         T.Geometry.SkeletonId = TEXT("MetaHuman");
         T.Motion.BodyStandard = EBodyRigStandard::UE5Skeleton;
+    }
+    else if (Standard == EFacialRigStandard::Custom)
+    {
+        T.Geometry.SkeletonId = TEXT("UE5_Manny");
+        T.Motion.BodyStandard = EBodyRigStandard::UE5Skeleton;
+        T.Expression.CustomBaseStandard = EFacialRigStandard::ARKit52;
+        FRigNameMapping M; M.From = TEXT("mouthSmileLeft"); M.To = TEXT("Smile_L");
+        T.Expression.CustomShapeMap.Add(M);
     }
     return T;
 }
@@ -168,25 +177,40 @@ int main()
     }
 
     // ------------------------------------------------------------------ [3] refuse to guess
-    std::printf("\n[3] an unimplemented standard is REFUSED, not approximated\n");
+    std::printf("\n[3] a rig with no declared vocabulary is REFUSED, not approximated\n");
     {
-        // The failure this prevents is silent. MetaHuman curve names written to an ARKit rig
-        // no-op on every single write, so the character holds a dead-still face and nothing in
-        // the logs objects. StandaloneMetaHumanBackend already pins the two vocabularies apart.
+        // The failure this prevents is silent. Curve names from the wrong vocabulary no-op on
+        // every single write, so the character holds a dead-still face and nothing in the logs
+        // objects. A Custom rig with no rename table is exactly that case.
         FRecorder L2D, MH;
-        FCharacterTemplate ARKit = BuildableTemplate(EFacialRigStandard::ARKit52);
-        const auto R = CharacterRigDispatch::ApplyPose(ARKit, ExpressivePose(), &L2D, &MH);
+        FCharacterTemplate Custom = BuildableTemplate(EFacialRigStandard::Custom);
+        Custom.Expression.CustomShapeMap.Reset();
+        const auto R = CharacterRigDispatch::ApplyPose(Custom, ExpressivePose(), &L2D, &MH);
 
-        std::printf("      ARKit52      -> %s   total writes=%d\n",
+        std::printf("      Custom, no map -> %s   total writes=%d\n",
                     CharacterRigDispatch::ResultName(R), L2D.Written.Num() + MH.Written.Num());
-        Check(R == ERigDispatchResult::NoBackendForStandard,
-              "ARKit52 is refused - no backend exists for it here");
+        Check(R == ERigDispatchResult::MappingNotDeclared,
+              "a Custom face with no CustomShapeMap is refused");
         Check(L2D.Written.Num() == 0 && MH.Written.Num() == 0,
               "  and absolutely nothing is written to either rig");
 
         TArray<FString> Problems;
-        Check(ARKit.Validate(Problems) > 0,
-              "  and validation says so up front, not at runtime");
+        bool bNamed = false;
+        Custom.Validate(Problems);
+        for (int32 i = 0; i < Problems.Num(); ++i)
+        {
+            if (Problems[i].Str.find("CustomShapeMap") != std::string::npos) bNamed = true;
+        }
+        Check(bNamed, "  and validation names the missing map up front, not at runtime");
+
+        // ARKit52 used to be refused too. It now has its own vocabulary, and must never borrow
+        // MetaHuman's.
+        FRecorder L4, M4;
+        const FCharacterTemplate ARKit = BuildableTemplate(EFacialRigStandard::ARKit52);
+        Check(CharacterRigDispatch::ApplyPose(ARKit, ExpressivePose(), &L4, &M4)
+                  == ERigDispatchResult::Applied && M4.Wrote("mouthSmileLeft")
+                  && !M4.Wrote("mouthCornerPullL") && L4.Written.Num() == 0,
+              "ARKit52 dispatches to ARKit shapes - never MetaHuman curves, never Live2D");
 
         // None is likewise refused rather than defaulted to a backend.
         FRecorder L3, M3;
@@ -295,8 +319,8 @@ int main()
             Genesis.Geometry.SkeletonId = TEXT("Genesis9");
             const FEmbodimentDispatchResult R =
                 CharacterRigDispatch::ApplyEmbodiment(Genesis, Pose, &Frame, &Rec, &Rec, &Rec);
-            Check(R.Body == ERigDispatchResult::NoBackendForStandard && Rec.Bones.Num() == 0,
-                  "a UE5 body on a Genesis9 skeleton is REFUSED - no bone writes that would silently miss");
+            Check(R.Body == ERigDispatchResult::MappingNotDeclared && Rec.Bones.Num() == 0,
+                  "a UE5 body on a Genesis9 skeleton with no BoneRemap is REFUSED - no bone writes that would silently miss");
             TArray<FString> P;
             Check(Genesis.Validate(P) > 0, "  and Validate() reports it before runtime does");
 
