@@ -21,6 +21,7 @@ public class DeepTreeEcho : ModuleRules
 				Path.Combine(DeepTreeEchoRoot, "4ECognition"),
 				Path.Combine(DeepTreeEchoRoot, "ActiveInference"),
 				Path.Combine(DeepTreeEchoRoot, "Avatar"),
+				Path.Combine(DeepTreeEchoRoot, "Avatar/MetaHuman"),
 				Path.Combine(DeepTreeEchoRoot, "Cognitive"),
 				Path.Combine(DeepTreeEchoRoot, "Cosmos"),
 				Path.Combine(DeepTreeEchoRoot, "Entelechy"),

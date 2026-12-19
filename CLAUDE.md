@@ -134,6 +134,11 @@ Execution contexts follow rooted tree enumeration:
 | 4E Cognition | Complete |
 | Avatar Evolution | Complete |
 | MetaHuman DNA Integration | Complete |
+| MetaHuman DTE Avatar Runtime | Complete |
+| Expression Catalog + Synthesizer | Complete |
+| Crystal Wing VFX | Complete |
+| Bioluminescence System | Complete |
+| Pose State Machine | Complete |
 | DNA → Body Schema Binding | In Progress |
 | Memory Integration | In Progress |
 | OpenCog Integration | Planned |
@@ -146,6 +151,8 @@ Execution contexts follow rooted tree enumeration:
 - `ECHO_INTEGRATION_STATUS.md` - Echo-goals completion status
 - `RESERVOIRCPP_INTEGRATION_GUIDE.md` - Technical integration guide
 - `INTEGRATION_SUMMARY.md` - Executive summary
+- `Documentation/MetaHuman/METAHUMAN_IMPLEMENTATION.md` - MetaHuman avatar implementation
+- `Documentation/MetaHuman/BLUEPRINT_SETUP.md` - Blueprint wiring recipe
 
 ## Common Tasks
 

@@ -444,11 +444,18 @@ This document identifies all improvement areas for the Deep Tree Echo AGI avatar
 | ~~.Build.cs modules~~ | ✅ DONE | - | - |
 | ~~Live2D SDK integration~~ | ✅ DONE | - | - |
 | ~~MetaHuman DNA integration~~ | ✅ DONE | - | - |
+| ~~MetaHuman DTE Avatar runtime~~ | ✅ DONE | - | - |
+| ~~Expression → DNA mapping~~ | ✅ DONE | - | - |
+| ~~Crystal wing VFX component~~ | ✅ DONE | - | - |
+| ~~Bioluminescence component~~ | ✅ DONE | - | - |
+| ~~Pose state machine~~ | ✅ DONE | - | - |
+| DNACalib binary reader hookup | HIGH | Medium | High |
 | DNA → Body Schema binding | HIGH | Medium | High |
 | Random weight fix | HIGH | Medium | High |
 | Unit test framework | HIGH | Medium | High |
 | Avatar3DEnhanced.cpp | HIGH | Medium | Medium |
-| Expression → DNA mapping | HIGH | Medium | High |
+| Pose assets (animation retarget) | HIGH | High | Medium |
+| M_DTE_Skin shader graph | HIGH | High | High |
 | Root CMakeLists.txt | MEDIUM | Low | Medium |
 | Magic number extraction | MEDIUM | Low | Medium |
 | API documentation | MEDIUM | Medium | Medium |
@@ -605,13 +612,19 @@ See `videosrc/README.md` and `Analysis/expression_catalog.md` for detailed expre
 2. ⬜ Create proper Eigen-based weight matrices
 3. ⬜ Add unit tests for reservoir operations
 4. ⬜ Create DNA → Body Schema binding layer
-5. ⬜ Implement expression catalog → DNA blend shape mapping
+5. ✅ Implement expression catalog → DNA blend shape mapping (`DTEExpressionCatalog`, `DTEExpressionSynthesizerComponent`)
+6. ✅ Create MetaHuman DTE Avatar runtime (`AMetaHumanDTEAvatar` + 6 components)
+7. ✅ Crystal wing VFX state machine (`UDTECrystalWingComponent`)
+8. ✅ Bioluminescence MPC driver (`UDTEBioluminescenceComponent`)
+9. ✅ Pose state machine aligned with reference reels (`UDTEPoseStateMachineComponent`)
 
 ### Week 4+: Feature Completion
 1. ⬜ Implement `Avatar3DComponentEnhanced.cpp`
 2. ⬜ Complete neurochemical systems
 3. ⬜ Integrate Live2D SDK with MetaHuman DNA rig
-4. ⬜ Create DNAIntegration component for runtime DNA loading
+4. ✅ Create DNAIntegration component for runtime DNA loading (`UMetaHumanDNABindingComponent`)
+5. ⬜ Hook up DNACalib binary reader in `MetaHumanDNABinding.cpp::LoadDNA()`
+6. ⬜ Author Groom / Niagara / Material assets per `Documentation/MetaHuman/BLUEPRINT_SETUP.md`
 
 ---
 
