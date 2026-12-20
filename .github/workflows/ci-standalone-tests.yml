@@ -184,3 +184,17 @@ jobs:
             fi
           done < <(find DeepTreeEcho -mindepth 1 -maxdepth 1 -type d | sort)
           echo "Directories with .cpp but no registered include path: $MISSING"
+
+      - name: No engine stubs inside module directories
+        run: |
+          # Stub engine headers (CoreMinimal.h, Components/..., *.generated.h) in a module
+          # directory win over the real engine headers for quoted includes and shadow UHT output,
+          # breaking a real UBT build. They live in StandaloneShim/ instead.
+          STUBS=$(find Source \( -name 'CoreMinimal.h' -o -name '*.generated.h' \) -print
+                  grep -rlE 'Stub for standalone compilation|UE-compat shim|Stub header for standalone' Source --include='*.h' || true)
+          STUBS=$(printf '%s\n' "$STUBS" | sed '/^$/d' | sort -u)
+          if [ -n "$STUBS" ]; then
+            echo "$STUBS" | while read -r f; do echo "::error file=$f::Engine stub inside Source/ - move it to StandaloneShim/"; done
+            exit 1
+          fi
+          echo "No engine stubs under Source/"

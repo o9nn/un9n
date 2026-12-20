@@ -4,7 +4,7 @@
 # Standalone syntax verification for the DeepTreeEcho Avatar module.
 #
 # Compiles every Avatar .cpp against the UE-compat shim headers in
-# Source/DeepTreeEcho, catching type errors, duplicate UENUM/USTRUCT
+# StandaloneShim/ (kept out of Source/ so UBT never sees them), catching type errors, duplicate UENUM/USTRUCT
 # definitions, and API drift without requiring an Unreal Engine install.
 #
 # Usage: ./Scripts/verify-avatar-module.sh
@@ -16,7 +16,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 CXX="${CXX:-g++}"
-FLAGS=(-std=c++17 -fsyntax-only -I Source/DeepTreeEcho -I DeepTreeEcho -I DeepTreeEcho/Avatar)
+FLAGS=(-std=c++17 -fsyntax-only -I StandaloneShim -I Source/DeepTreeEcho -I DeepTreeEcho -I DeepTreeEcho/Avatar)
 
 PASS=0
 FAIL=0
