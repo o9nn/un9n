@@ -101,7 +101,8 @@ namespace MasteryBackendMetaHuman
      * an unmeasured character physically cannot pull a confident expression, because the
      * amplitude is not available to her.
      */
-    inline void ApplyPose(IFacialCurveSink& Rig, const FMasteryEmbodimentPose& Pose)
+    inline void ApplyPose(IFacialCurveSink& Rig, const FMasteryEmbodimentPose& Pose,
+                          float BlinkClosure = 0.0f)
     {
         const float I = FMath::Clamp(Pose.ExpressionIntensity, 0.0f, 1.0f);
         const float Asym = I * Pose.Asymmetry * 0.10f;
@@ -154,11 +155,13 @@ namespace MasteryBackendMetaHuman
                 I * (Pose.ChinRaise + 0.25f * Pose.JawTension), Asym * 0.6f);
 
         // ---- AU43 : eye closure --------------------------------------------------------------
-        // Blink RATE is a temporal property; the rig receives instantaneous closure. A blink
-        // driver owns the timing and should composite over this - so only the sustained
-        // narrowing that very low blink rates imply is written here.
+        // Blink RATE is a temporal property; the rig receives instantaneous closure. The body
+        // driver (MasteryBackendBody::FDriver) owns the timing and supplies BlinkClosure; it
+        // composites as a max over the sustained narrowing a very low blink rate implies. Not
+        // scaled by ExpressionIntensity: blinking is not expression, and the driver has already
+        // gated its RATE toward neutral.
         const float SustainedClosure = FMath::Clamp((10.0f - Pose.BlinkRate) / 20.0f, 0.0f, 0.25f);
-        ApplyLR(Rig, TEXT("eyeBlink"), SustainedClosure, 0.0f);
+        ApplyLR(Rig, TEXT("eyeBlink"), FMath::Max(SustainedClosure, BlinkClosure), 0.0f);
     }
 
     /**

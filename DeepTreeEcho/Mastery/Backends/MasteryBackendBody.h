@@ -61,6 +61,7 @@ struct FBodyMotionFrame
     float NeckPitch = 0.0f;      // micro-movement
     float EyeYaw = 0.0f;         // saccade offset, normalized [-1,1]
     float EyePitch = 0.0f;       // saccade offset, normalized [-1,1]
+    float EyeClosure = 0.0f;     // blink, 0 = open .. 1 = shut. Realized by the FACE backends.
 
     // ---- Diagnostics: not realized by any rig ----------------------------------------------
     // The postural spring's position and the target it is chasing, without breath. Exposed so
@@ -85,7 +86,7 @@ namespace MasteryBackendBody
     struct FGatedChannels
     {
         float Economy, Sharpness, Micro, Fidget, Saccade, Shoulder, GazeWander, Upright, Lean,
-              BreathRate;
+              BreathRate, BlinkRate;
     };
 
     inline FGatedChannels Gate(const FMasteryEmbodimentPose& P)
@@ -105,6 +106,9 @@ namespace MasteryBackendBody
         C.Upright    = FMath::Clamp(G(N.PostureUprightness, P.PostureUprightness), 0.0f, 1.0f);
         C.Lean       = FMath::Clamp(G(N.PostureLean,       P.PostureLean),      -1.0f, 1.0f);
         C.BreathRate = FMath::Max(G(N.BreathRate, P.BreathRate), 0.0f);
+        // Blinks per minute. Gated toward the neutral 15/min like every other body channel: an
+        // unmeasured character blinks like anyone, not with the suppressed rate of deep focus.
+        C.BlinkRate  = FMath::Max(G(N.BlinkRate, P.BlinkRate), 0.0f);
         return C;
     }
 
@@ -114,6 +118,25 @@ namespace MasteryBackendBody
     inline float NaturalFrequency(float Sharp)  { return FMath::Lerp(7.0f, 18.0f, Sharp); }
     /** Seconds between the cue and the body starting to move - the wind-up. */
     inline float OnsetLatency(float Sharp)      { return FMath::Lerp(0.28f, 0.04f, Sharp); }
+
+    /**
+     * Blink lid profile, seconds. A blink closes faster than it opens (the closing phase is
+     * driven, the opening is a slower relaxation); about 0.25 s end to end.
+     */
+    constexpr float BlinkCloseTime = 0.07f;
+    constexpr float BlinkHoldTime  = 0.03f;
+    constexpr float BlinkOpenTime  = 0.15f;
+    constexpr float BlinkDuration  = BlinkCloseTime + BlinkHoldTime + BlinkOpenTime;
+
+    /** Lid closure t seconds into a blink: 0 open, 1 shut, smoothstepped at both ends. */
+    inline float BlinkClosureAt(float T)
+    {
+        auto Smooth = [](float X) { X = FMath::Clamp(X, 0.0f, 1.0f); return X * X * (3.0f - 2.0f * X); };
+        if (T < 0.0f || T >= BlinkDuration) return 0.0f;
+        if (T < BlinkCloseTime) return Smooth(T / BlinkCloseTime);
+        if (T < BlinkCloseTime + BlinkHoldTime) return 1.0f;
+        return 1.0f - Smooth((T - BlinkCloseTime - BlinkHoldTime) / BlinkOpenTime);
+    }
 
     /** A second-order spring toward a target, semi-implicit Euler, substepped for stability. */
     struct FSpring
@@ -139,6 +162,10 @@ namespace MasteryBackendBody
         void Reset(uint32 Seed)
         {
             Rng = Seed ? Seed : 1u;
+            // Blinks draw from their OWN stream, so adding them left every existing fidget and
+            // saccade sequence - and every number measured from them - exactly as it was.
+            BlinkRng = (Seed ^ 0xB5297A4Du) ? (Seed ^ 0xB5297A4Du) : 1u;
+            BlinkT = -1.0f; Blinks = 0;
             Time = 0.0f; BreathPhase = 0.0f;
             Lean = FSpring(); Pelvis = FSpring(); Clavicle = FSpring();
             NumPending = 0; ReactionMag = 0.0f; ReactionHold = 0.0f;
@@ -180,6 +207,8 @@ namespace MasteryBackendBody
         int32 ReactionsFired() const { return Fired; }
         /** Cues discarded because more than MaxPending were winding up at once. */
         int32 ReactionsDropped() const { return Dropped; }
+        /** Blinks started since Reset(). */
+        int32 BlinksStarted() const { return Blinks; }
 
         const FBodyMotionFrame& Tick(const FMasteryEmbodimentPose& Pose, float Dt)
         {
@@ -253,8 +282,27 @@ namespace MasteryBackendBody
             Out.ClavicleRaise = Clavicle.X;
             Out.NeckYaw = Amp * SwayB;
             Out.NeckPitch = Amp * 0.5f * SwayC;
+            // ---- Blink: Poisson onsets at the gated rate, none while a blink is in progress ----
+            // (A refractory period, so a high rate cannot stack blinks into a held-shut eye.)
+            if (BlinkT >= 0.0f)
+            {
+                BlinkT += Dt;
+                if (BlinkT >= BlinkDuration) BlinkT = -1.0f;
+            }
+            // The onset hazard is raised to make up for time spent mid-blink, when no new blink
+            // can start, so the long-run rate equals the requested BlinkRate rather than
+            // falling short of it by the refractory fraction.
+            const float BlinkPerSec = C.BlinkRate / 60.0f;
+            const float BlinkHazard = BlinkPerSec / FMath::Max(1.0f - BlinkPerSec * BlinkDuration, 0.05f);
+            if (BlinkT < 0.0f && BlinkUniform() < BlinkHazard * Dt)
+            {
+                BlinkT = 0.0f;
+                ++Blinks;
+            }
+
             Out.EyeYaw = EyeYaw;
             Out.EyePitch = EyePitch;
+            Out.EyeClosure = BlinkT >= 0.0f ? BlinkClosureAt(BlinkT) : 0.0f;
             Out.PostureSpring = Lean.X;
             Out.PostureTarget = PostureTarget;
             return Out;
@@ -269,7 +317,15 @@ namespace MasteryBackendBody
             return (float)(Rng & 0xFFFFFFu) / (float)0x1000000u;
         }
 
-        uint32 Rng = 1u;
+        float BlinkUniform()
+        {
+            BlinkRng ^= BlinkRng << 13; BlinkRng ^= BlinkRng >> 17; BlinkRng ^= BlinkRng << 5;
+            return (float)(BlinkRng & 0xFFFFFFu) / (float)0x1000000u;
+        }
+
+        uint32 Rng = 1u, BlinkRng = 1u;
+        float BlinkT = -1.0f;
+        int32 Blinks = 0;
         float Time = 0.0f, BreathPhase = 0.0f;
         FSpring Lean, Pelvis, Clavicle;
         struct FPendingCue { float Timer = 0.0f; float Mag = 0.0f; };

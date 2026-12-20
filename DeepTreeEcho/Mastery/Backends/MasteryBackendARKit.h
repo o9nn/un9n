@@ -113,7 +113,8 @@ namespace MasteryBackendARKit
      * ExpressionIntensity, which upstream has already capped by signal trust, so an unmeasured
      * character cannot pull a confident face on this rig either.
      */
-    inline void ApplyPose(IFacialCurveSink& Rig, const FMasteryEmbodimentPose& Pose)
+    inline void ApplyPose(IFacialCurveSink& Rig, const FMasteryEmbodimentPose& Pose,
+                          float BlinkClosure = 0.0f)
     {
         const float I = FMath::Clamp(Pose.ExpressionIntensity, 0.0f, 1.0f);
         const float Asym = I * Pose.Asymmetry * 0.10f;
@@ -149,9 +150,9 @@ namespace MasteryBackendARKit
         // clench minor) but central: ARKit's shape has no side, so no asymmetry is applied.
         Apply(Rig, TEXT("mouthShrugLower"), I * (Pose.ChinRaise + 0.25f * Pose.JawTension));
 
-        // AU43 - only the sustained narrowing a very low blink rate implies; a blink driver owns
-        // the timing and composites over this.
+        // AU43 - the body driver's blink (BlinkClosure) over the sustained narrowing a very low
+        // blink rate implies. Unscaled by intensity, as on MetaHuman.
         const float SustainedClosure = FMath::Clamp((10.0f - Pose.BlinkRate) / 20.0f, 0.0f, 0.25f);
-        ApplyLR(Rig, TEXT("eyeBlink"), SustainedClosure, 0.0f);
+        ApplyLR(Rig, TEXT("eyeBlink"), FMath::Max(SustainedClosure, BlinkClosure), 0.0f);
     }
 }

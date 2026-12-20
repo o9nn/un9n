@@ -193,6 +193,17 @@ driven, 26 are refused with a reason, and none is accepted and then only partly 
 harness was mutation-tested: summing replaced by overwriting, and each Custom validation rule
 removed in turn, are all caught.
 
+**The rig blinks.** All three face backends said a "blink driver" owned blink timing, and none
+existed, so no rig ever closed its eyes: `BlinkRate` produced at most a faint sustained squint.
+The body driver, which already owns time, now starts blinks at the pose's rate (a 250 ms lid
+profile, closing in 70 ms and opening more slowly), and `FBodyMotionFrame::EyeClosure` reaches
+whichever face rig the template declares. Measured over 30 minutes: 15/min requested → 15.3,
+6/min (deep focus) → 6.1, 60/min → 61.0, and an *untrusted* signal asking for 6/min blinks at the
+neutral 15.3 — an unmeasured character does not get an expert's suppressed rate. Live2D,
+MetaHuman, ARKit and Custom faces each shut fully and reopen fully. Blinks use their own random
+stream, so every existing body and duel measurement is byte-for-byte unchanged
+(`Tests/StandaloneBlink.cpp`).
+
 **Still not built:** the provider adapters (`UGameSkillTrainingSystem` → signal,
 `UGamingMasterySystem` → signal, `UReinforcementLearningBridge`'s `FCognitiveModulation` → affect
 channels) and the multi-provider aggregator. The signal contract is still

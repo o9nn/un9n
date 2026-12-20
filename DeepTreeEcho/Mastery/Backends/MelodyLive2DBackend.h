@@ -94,7 +94,8 @@ namespace MelodyLive2DBackend
      * and a perfectly mirrored face reads as synthetic.
      */
     inline void ApplyPose(IMelodyRigSink& Rig, const FMasteryEmbodimentPose& Pose,
-                          const MasteryBackendBody::FLive2DBodyOffsets* Body = nullptr)
+                          const MasteryBackendBody::FLive2DBodyOffsets* Body = nullptr,
+                          float BlinkClosure = 0.0f)
     {
         // Body layer (MasteryBackendBody) shares the head/body/eyeball parameters with the face,
         // so it is ADDED here rather than written separately - two writers would leave whichever
@@ -112,8 +113,12 @@ namespace MelodyLive2DBackend
         const float Openness = FMath::Clamp(1.0f - I * (0.85f * Pose.EyeNarrow) + I * (0.15f * Pose.EyeWiden),
                                             0.15f, 1.0f);
         const float AsymOffset = I * Pose.Asymmetry * 0.12f;
-        Rig.SetParameter(ParamEyeLOpen(), FMath::Clamp(Openness + AsymOffset, 0.0f, 1.0f));
-        Rig.SetParameter(ParamEyeROpen(), FMath::Clamp(Openness - AsymOffset, 0.0f, 1.0f));
+        // A blink (from the body driver, which owns time) closes whatever openness the
+        // expression set, down to fully shut - below the authored 0.15 expression floor, which
+        // bounds a held squint, not a blink.
+        const float Lid = 1.0f - FMath::Clamp(BlinkClosure, 0.0f, 1.0f);
+        Rig.SetParameter(ParamEyeLOpen(), FMath::Clamp((Openness + AsymOffset) * Lid, 0.0f, 1.0f));
+        Rig.SetParameter(ParamEyeROpen(), FMath::Clamp((Openness - AsymOffset) * Lid, 0.0f, 1.0f));
 
         // ---- Mouth (CONFIRMED) ---------------------------------------------------------------
         // ParamMouthOpenY is the rig's LipSync channel. Drive only the non-speech component here;

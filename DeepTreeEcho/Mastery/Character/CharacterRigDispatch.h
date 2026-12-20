@@ -120,7 +120,8 @@ namespace CharacterRigDispatch
                                         const FMasteryEmbodimentPose& Pose,
                                         IMelodyRigSink* Live2DSink,
                                         IFacialCurveSink* CurveSink,
-                                        const MasteryBackendBody::FLive2DBodyOffsets* Live2DBody)
+                                        const MasteryBackendBody::FLive2DBodyOffsets* Live2DBody,
+                                        float BlinkClosure)
     {
         switch (Template.Expression.Standard)
         {
@@ -129,7 +130,7 @@ namespace CharacterRigDispatch
             {
                 return ERigDispatchResult::SinkNotSupplied;
             }
-            MelodyLive2DBackend::ApplyPose(*Live2DSink, Pose, Live2DBody);
+            MelodyLive2DBackend::ApplyPose(*Live2DSink, Pose, Live2DBody, BlinkClosure);
             return ERigDispatchResult::Applied;
 
         case EFacialRigStandard::MetaHumanControlRig:
@@ -137,7 +138,7 @@ namespace CharacterRigDispatch
             {
                 return ERigDispatchResult::SinkNotSupplied;
             }
-            MasteryBackendMetaHuman::ApplyPose(*CurveSink, Pose);
+            MasteryBackendMetaHuman::ApplyPose(*CurveSink, Pose, BlinkClosure);
             return ERigDispatchResult::Applied;
 
         case EFacialRigStandard::ARKit52:
@@ -145,7 +146,7 @@ namespace CharacterRigDispatch
             {
                 return ERigDispatchResult::SinkNotSupplied;
             }
-            MasteryBackendARKit::ApplyPose(*CurveSink, Pose);
+            MasteryBackendARKit::ApplyPose(*CurveSink, Pose, BlinkClosure);
             return ERigDispatchResult::Applied;
 
         case EFacialRigStandard::Custom:
@@ -163,11 +164,11 @@ namespace CharacterRigDispatch
             RigRemap::FCurveSink Renamed(*CurveSink, Template.Expression.CustomShapeMap);
             if (Template.Expression.CustomBaseStandard == EFacialRigStandard::ARKit52)
             {
-                MasteryBackendARKit::ApplyPose(Renamed, Pose);
+                MasteryBackendARKit::ApplyPose(Renamed, Pose, BlinkClosure);
             }
             else
             {
-                MasteryBackendMetaHuman::ApplyPose(Renamed, Pose);
+                MasteryBackendMetaHuman::ApplyPose(Renamed, Pose, BlinkClosure);
             }
             Renamed.Flush();
             return ERigDispatchResult::Applied;
@@ -186,7 +187,7 @@ namespace CharacterRigDispatch
                                         IMelodyRigSink* Live2DSink,
                                         IFacialCurveSink* CurveSink)
     {
-        return Detail::ApplyFace(Template, Pose, Live2DSink, CurveSink, nullptr);
+        return Detail::ApplyFace(Template, Pose, Live2DSink, CurveSink, nullptr, 0.0f);
     }
 
     /**
@@ -220,8 +221,11 @@ namespace CharacterRigDispatch
         const MasteryBackendBody::FLive2DBodyOffsets Offsets =
             bLive2DBody ? MasteryBackendBody::ToLive2D(*Body) : MasteryBackendBody::FLive2DBodyOffsets();
 
+        // Blinks come from the body driver because it owns time, but they land on the FACE - on
+        // whichever face rig is declared, whatever the body standard is.
         R.Face = Detail::ApplyFace(Template, Pose, Live2DSink, CurveSink,
-                                   bLive2DBody ? &Offsets : nullptr);
+                                   bLive2DBody ? &Offsets : nullptr,
+                                   Body != nullptr ? Body->EyeClosure : 0.0f);
 
         switch (Template.Motion.BodyStandard)
         {
