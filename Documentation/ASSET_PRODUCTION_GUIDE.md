@@ -414,6 +414,14 @@ DeepTreeEcho_Assets/
      - cheekPuff
      - cheekSquintLeft, cheekSquintRight
 
+   - **Nose and tongue**:
+     - noseSneerLeft, noseSneerRight
+     - tongueOut
+
+   (14 eye + 4 jaw + 23 mouth + 5 brow + 3 cheek + 2 nose + 1 tongue = 52. The authoritative
+   list the runtime checks against is `MasteryBackendARKit::Shapes52` in
+   `DeepTreeEcho/Mastery/Backends/MasteryBackendARKit.h`.)
+
 2. **Blendshape Testing** (4 hours)
    - Test each blendshape individually
    - Test blendshape combinations

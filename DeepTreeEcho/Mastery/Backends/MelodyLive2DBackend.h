@@ -94,7 +94,8 @@ namespace MelodyLive2DBackend
      * and a perfectly mirrored face reads as synthetic.
      */
     inline void ApplyPose(IMelodyRigSink& Rig, const FMasteryEmbodimentPose& Pose,
-                          const MasteryBackendBody::FLive2DBodyOffsets* Body = nullptr)
+                          const MasteryBackendBody::FLive2DBodyOffsets* Body = nullptr,
+                          float BlinkClosure = 0.0f)
     {
         // Body layer (MasteryBackendBody) shares the head/body/eyeball parameters with the face,
         // so it is ADDED here rather than written separately - two writers would leave whichever
@@ -112,22 +113,32 @@ namespace MelodyLive2DBackend
         const float Openness = FMath::Clamp(1.0f - I * (0.85f * Pose.EyeNarrow) + I * (0.15f * Pose.EyeWiden),
                                             0.15f, 1.0f);
         const float AsymOffset = I * Pose.Asymmetry * 0.12f;
-        Rig.SetParameter(ParamEyeLOpen(), FMath::Clamp(Openness + AsymOffset, 0.0f, 1.0f));
-        Rig.SetParameter(ParamEyeROpen(), FMath::Clamp(Openness - AsymOffset, 0.0f, 1.0f));
+        // A blink (from the body driver, which owns time) closes whatever openness the
+        // expression set, down to fully shut - below the authored 0.15 expression floor, which
+        // bounds a held squint, not a blink.
+        const float Lid = 1.0f - FMath::Clamp(BlinkClosure, 0.0f, 1.0f);
+        Rig.SetParameter(ParamEyeLOpen(), FMath::Clamp((Openness + AsymOffset) * Lid, 0.0f, 1.0f));
+        Rig.SetParameter(ParamEyeROpen(), FMath::Clamp((Openness - AsymOffset) * Lid, 0.0f, 1.0f));
 
         // ---- Mouth (CONFIRMED) ---------------------------------------------------------------
         // ParamMouthOpenY is the rig's LipSync channel. Drive only the non-speech component here;
         // a speech system owns it when talking, so tension/ease contribute a small resting offset
         // rather than fighting lip-sync for the channel.
-        const float MouthOpen = FMath::Clamp(I * (0.15f * Pose.MouthCornerUp - 0.10f * Pose.MouthTension),
+        // A clenched jaw (JawTension) closes the mouth too: this rig has no jaw-clench parameter,
+        // so the clench is realized as the mouth shutting and flattening (see MouthForm below).
+        const float MouthOpen = FMath::Clamp(I * (0.15f * Pose.MouthCornerUp - 0.10f * Pose.MouthTension
+                                                  - 0.10f * Pose.JawTension),
                                              0.0f, 1.0f);
         Rig.SetParameter(ParamMouthOpenY(), MouthOpen);
 
         // ---- Face -----------------------------------------------------------------------------
         // MouthForm is the signed smile/frown axis: authored range -0.40 (melancholy) .. 1.00
-        // (laughing).
+        // (laughing). Pressed lips and a clenched jaw both flatten it - on a two-parameter mouth
+        // that is their only visible trace once MouthOpenY is already shut.
         ApplyOptional(Rig, TEXT("ParamMouthForm"),
-                      FMath::Clamp(I * (Pose.MouthCornerUp - Pose.MouthCornerDown), -0.4f, 1.0f));
+                      FMath::Clamp(I * (Pose.MouthCornerUp - Pose.MouthCornerDown
+                                        - 0.10f * Pose.MouthTension - 0.15f * Pose.JawTension),
+                                   -0.4f, 1.0f));
 
         // BrowY authored range is -0.10 .. 0.60, so raise is scaled to 0.6 rather than 1.0.
         const float BrowY = FMath::Clamp(I * (Pose.BrowRaise * 0.6f - Pose.BrowFurrow * 0.1f), -0.1f, 0.6f);
@@ -164,8 +175,11 @@ namespace MelodyLive2DBackend
         // artist uses more range one way than the other.
         ApplyOptional(Rig, TEXT("ParamAngleZ"), FMath::Clamp(I * Pose.HeadTilt * 8.0f, -5.0f, 8.0f));
         ApplyOptional(Rig, TEXT("ParamAngleX"), FMath::Clamp(I * Pose.PostureLean * 3.0f + B.AngleX, -3.0f, 3.0f));
+        // ChinRaise (defiance, AU17) has no chin parameter on this rig; in 2D a raised chin reads
+        // as the head lifting, so it adds to the upward pitch.
         ApplyOptional(Rig, TEXT("ParamAngleY"),
-                      FMath::Clamp(I * (1.0f - Pose.GazeSteadiness) * 4.0f + B.AngleY, -2.0f, 6.0f));
+                      FMath::Clamp(I * ((1.0f - Pose.GazeSteadiness) * 4.0f + Pose.ChinRaise * 3.0f) + B.AngleY,
+                                   -2.0f, 6.0f));
 
         // Body angles are smaller still in the authored set (about +/-3).
         ApplyOptional(Rig, TEXT("ParamBodyAngleZ"),
