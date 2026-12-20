@@ -121,8 +121,9 @@ if [[ "${DO_SYNTAX}" -eq 1 ]]; then
     if ERR="$(${CXX} -fsyntax-only -std=c++17 -I"${SHIM}" -x c++ "${HDR}" 2>&1)"; then
       printf '  %-56s %sok%s\n' "${REL}" "${G}" "${N}"
     else
-      # Missing CoreMinimal/generated.h is expected for UE headers, not a real defect.
-      if grep -qE "CoreMinimal\.h|\.generated\.h|Components/" <<<"${ERR}"; then
+      # Missing CoreMinimal/generated.h or an Engine/ or Components/ header is expected for UE
+      # headers, not a real defect.
+      if grep -qE "CoreMinimal\.h|\.generated\.h|Components/|Engine/" <<<"${ERR}"; then
         printf '  %-56s %sskip (needs UE)%s\n' "${REL}" "${Y}" "${N}"
       else
         printf '  %-56s %sSYNTAX ERROR%s\n' "${REL}" "${R}" "${N}"
