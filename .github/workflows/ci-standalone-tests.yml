@@ -148,6 +148,10 @@ jobs:
           # Raising this is allowed ONLY for that reason - recovering existing code into the
           # known-uncompiled tree - and never to silence a genuine regression. Lower it as files
           # are migrated into Source/DeepTreeEcho/.
+          #
+          # Note: PR #46 briefly took the count to 109 (MetaHumanDNABinding.cpp under
+          # DeepTreeEcho/Avatar/MetaHuman/) while Actions was not running. That file and its
+          # UCLASS header were moved into Source/DeepTreeEcho/ instead of raising this.
           BASELINE=108
 
           COUNT=$(find DeepTreeEcho -name '*.cpp' -not -path '*/Tests/*' | wc -l)

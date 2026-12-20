@@ -3,7 +3,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
-#include "../../../DeepTreeEcho/Avatar/MetaHuman/MetaHumanDNABinding.h"
+#include "../../../Source/DeepTreeEcho/MetaHumanDNABinding.h"
 #include "../../../DeepTreeEcho/4ECognition/EmbodiedCognitionComponent.h"
 
 #include "DTECrystalWingComponent.h"
