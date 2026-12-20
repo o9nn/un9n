@@ -215,11 +215,37 @@ MetaHuman, ARKit and Custom faces each shut fully and reopen fully. Blinks use t
 stream, so every existing body and duel measurement is byte-for-byte unchanged
 (`Tests/StandaloneBlink.cpp`).
 
-**Still not built:** the provider adapters (`UGameSkillTrainingSystem` → signal,
-`UGamingMasterySystem` → signal, `UReinforcementLearningBridge`'s `FCognitiveModulation` → affect
-channels) and the multi-provider aggregator. The signal contract is still
-fed by synthetic data in tests rather than by live systems — that is the next increment, and it is
-mechanical now that the contract is fixed.
+**Fed by the real game-training systems.** `Providers/MasteryProviderAdapters.h` turns what
+`UGameSkillTrainingSystem`, `UGamingMasterySystem` and `UReinforcementLearningBridge` measure into
+`FMasterySignal`, and `MasteryProviders::Aggregate` merges them. The adapters read plain snapshot
+structs, so they are tested here; `Providers/MasteryProviderGlue.h` is the UE-side half that fills
+the snapshots from the live components and only copies fields (it needs UE to compile).
+
+It was not mechanical. None of the three producers separates "never measured" from "measured",
+and each has a default that reads as a confident state:
+
+- `UGamingMasterySystem` with no performance reported computed flow as 0.700000048, at its own
+  0.7 entry threshold, so an unmeasured player was reported **in flow** on the first tick, with a
+  challenge balance of 0 (defined as perfectly matched). Fixed at the source:
+  `FlowObservationCount` now counts `UpdateFlowState()` calls, and the tick does not compute flow
+  until there has been one. The adapter also refuses flow until that count is non-zero.
+- `FSkillAttempt::TimingAccuracy` stays at 0, defined as *perfect*, whenever the skill has no
+  timing window or the attempt has one input. The glue marks which attempts were actually timed.
+- `FCognitiveModulation::Confidence` holds its 0.5 default for the bridge's first 100 steps.
+
+The RL bridge's `Arousal`, `Confidence`, `Frustration` and `FlowState` are all functions of one
+number, the average reward (`FlowState` only ever takes 0.8 or 0.4), so that adapter emits **one**
+channel. Emitting four would count one measurement four times in the signal's trust. Together the
+three providers cover 9 of 13 channels; nothing in the repo measures reflex latency, prediction
+accuracy, frustration or arousal. The aggregator weights each provider by its evidence and its own
+freshness, drops wholly stale ones, and reports disagreement between providers rather than
+averaging it away. Measured end to end through the real binding, an expert snapshot gives motion
+economy 0.90 against a novice's 0.33, and three unmeasured providers give exactly the pose of an
+empty signal (`Tests/StandaloneMasteryProviders.cpp`, mutation-tested).
+
+**Still not built:** a caller that runs the glue each tick and feeds the binding inside the engine.
+The adapters, aggregator and glue exist; wiring them into a component's tick needs a UE build to
+verify, which this repo's CI does not have.
 
 Two design coefficients were corrected by the test rather than by review:
 

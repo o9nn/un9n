@@ -644,6 +644,15 @@ public:
     UPROPERTY(BlueprintReadOnly, Category = "Gaming|Flow")
     FFlowStateMetrics FlowMetrics;
 
+    /** How many times UpdateFlowState() has run. Zero means FlowMetrics holds defaults, not
+     *  measurements - readers (e.g. the mastery embodiment adapters) must check this first. */
+    UPROPERTY(BlueprintReadOnly, Category = "Gaming|Flow")
+    int32 FlowObservationCount = 0;
+
+    /** World time of the most recent UpdateFlowState() call. */
+    UPROPERTY(BlueprintReadOnly, Category = "Gaming|Flow")
+    float LastFlowObservationTime = 0.0f;
+
     /** Update flow state based on performance */
     UFUNCTION(BlueprintCallable, Category = "Gaming|Flow")
     void UpdateFlowState(float PerformanceScore, float ChallengeLevel);

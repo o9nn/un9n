@@ -63,6 +63,8 @@ void UGamingMasterySystem::BeginPlay()
 
     // Initialize flow metrics
     FlowMetrics = FFlowStateMetrics();
+    FlowObservationCount = 0;
+    LastFlowObservationTime = 0.0f;
 
     UE_LOG(LogTemp, Log, TEXT("GamingMasterySystem initialized - ML-Assisted Gaming Skills Active"));
 }
@@ -77,8 +79,10 @@ void UGamingMasterySystem::TickComponent(float DeltaTime, ELevelTick TickType, F
         ApplySkillDecay(DeltaTime);
     }
 
-    // Update flow state tracking
-    if (bEnableFlowTracking)
+    // Update flow state tracking. Not before any performance has been reported: with the
+    // default metrics CalculateFlowIntensity() returns 0.700000048, which clears the 0.7 entry
+    // threshold, so an unmeasured player was reported as in flow on the very first tick.
+    if (bEnableFlowTracking && FlowObservationCount > 0)
     {
         float NewFlowIntensity = CalculateFlowIntensity();
         bool bCurrentlyInFlow = NewFlowIntensity >= FlowEntryThreshold;
@@ -753,6 +757,12 @@ TMap<FString, float> UGamingMasterySystem::GetOptimalPracticeSchedule() const
 
 void UGamingMasterySystem::UpdateFlowState(float PerformanceScore, float ChallengeLevel)
 {
+    ++FlowObservationCount;
+    if (const UWorld* World = GetWorld())
+    {
+        LastFlowObservationTime = World->GetTimeSeconds();
+    }
+
     // Calculate challenge-skill balance
     float CurrentSkillLevel = CalculateDomainMastery(CurrentGameDomain);
     FlowMetrics.ChallengeSkillBalance = ChallengeLevel - CurrentSkillLevel;
