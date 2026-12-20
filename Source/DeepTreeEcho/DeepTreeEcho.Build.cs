@@ -21,7 +21,6 @@ public class DeepTreeEcho : ModuleRules
 				Path.Combine(DeepTreeEchoRoot, "4ECognition"),
 				Path.Combine(DeepTreeEchoRoot, "ActiveInference"),
 				Path.Combine(DeepTreeEchoRoot, "Avatar"),
-				Path.Combine(DeepTreeEchoRoot, "Avatar/MetaHuman"),
 				Path.Combine(DeepTreeEchoRoot, "Cognitive"),
 				Path.Combine(DeepTreeEchoRoot, "Cosmos"),
 				Path.Combine(DeepTreeEchoRoot, "Entelechy"),
@@ -45,8 +44,8 @@ public class DeepTreeEcho : ModuleRules
 				//
 				// IMPORTANT AND UNRESOLVED: adding an include path does NOT put a .cpp file in
 				// the build. UBT compiles translation units found under the MODULE directory
-				// (Source/DeepTreeEcho/, currently 11 .cpp files). The root DeepTreeEcho/ tree
-				// holds ~107 .cpp files that UBT has never compiled and still does not compile.
+				// (Source/DeepTreeEcho/, currently 12 .cpp files). The root DeepTreeEcho/ tree
+				// holds ~108 .cpp files that UBT has never compiled and still does not compile.
 				// These entries fix header resolution only.
 				//
 				// That gap explains how a merge from main could break GameTraining (header kept

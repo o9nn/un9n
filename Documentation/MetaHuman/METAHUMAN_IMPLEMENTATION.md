@@ -266,7 +266,7 @@ Unit tests to add under `Source/Tests/MetaHuman/`:
 
 | Path | Purpose |
 |------|---------|
-| `DeepTreeEcho/Avatar/MetaHuman/MetaHumanDNABinding.h/.cpp` | DNA loader + runtime rig |
+| `Source/DeepTreeEcho/MetaHumanDNABinding.h/.cpp` | DNA loader + runtime rig (compiled module) |
 | `UnrealEcho/Avatar/MetaHuman/MetaHumanDTEAvatar.h/.cpp` | Character actor |
 | `UnrealEcho/Avatar/MetaHuman/DTEExpressionCatalog.h/.cpp` | Pose + micro catalog |
 | `UnrealEcho/Avatar/MetaHuman/DTEExpressionSynthesizerComponent.h/.cpp` | Mood → blend shapes |

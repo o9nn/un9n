@@ -1,7 +1,7 @@
 #include "DTEExpressionSynthesizerComponent.h"
 
 #include "GameFramework/Actor.h"
-#include "../../../DeepTreeEcho/Avatar/MetaHuman/MetaHumanDNABinding.h"
+#include "../../../Source/DeepTreeEcho/MetaHumanDNABinding.h"
 
 UDTEExpressionSynthesizerComponent::UDTEExpressionSynthesizerComponent()
 {
