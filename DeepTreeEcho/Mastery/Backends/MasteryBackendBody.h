@@ -57,6 +57,7 @@ struct FBodyMotionFrame
     float PelvisYaw = 0.0f;      // weight shift (fidget)
     float PelvisRoll = 0.0f;     // weight shift (fidget)
     float ClavicleRaise = 0.0f;  // shoulder elevation
+    float HeadRoll = 0.0f;       // head tilt, degrees, + = inquisitive side (HeadTilt)
     float NeckYaw = 0.0f;        // micro-movement
     float NeckPitch = 0.0f;      // micro-movement
     float EyeYaw = 0.0f;         // saccade offset, normalized [-1,1]
@@ -86,7 +87,7 @@ namespace MasteryBackendBody
     struct FGatedChannels
     {
         float Economy, Sharpness, Micro, Fidget, Saccade, Shoulder, GazeWander, Upright, Lean,
-              BreathRate, BlinkRate;
+              BreathRate, BlinkRate, HeadTilt;
     };
 
     inline FGatedChannels Gate(const FMasteryEmbodimentPose& P)
@@ -109,6 +110,7 @@ namespace MasteryBackendBody
         // Blinks per minute. Gated toward the neutral 15/min like every other body channel: an
         // unmeasured character blinks like anyone, not with the suppressed rate of deep focus.
         C.BlinkRate  = FMath::Max(G(N.BlinkRate, P.BlinkRate), 0.0f);
+        C.HeadTilt   = FMath::Clamp(G(N.HeadTilt, P.HeadTilt), -1.0f, 1.0f);
         return C;
     }
 
@@ -167,7 +169,7 @@ namespace MasteryBackendBody
             BlinkRng = (Seed ^ 0xB5297A4Du) ? (Seed ^ 0xB5297A4Du) : 1u;
             BlinkT = -1.0f; Blinks = 0;
             Time = 0.0f; BreathPhase = 0.0f;
-            Lean = FSpring(); Pelvis = FSpring(); Clavicle = FSpring();
+            Lean = FSpring(); Pelvis = FSpring(); Clavicle = FSpring(); Head = FSpring();
             NumPending = 0; ReactionMag = 0.0f; ReactionHold = 0.0f;
             Fired = 0; Dropped = 0;
             FidgetSide = 1.0f; FidgetTarget = 0.0f;
@@ -260,6 +262,12 @@ namespace MasteryBackendBody
             // ---- Shoulders: static bracing, still arriving through the spring ----------------
             Clavicle.Step(C.Shoulder * 8.0f, Omega, Zeta, Dt);
 
+            // ---- Head tilt: a held posture like the shoulders, so it arrives through the same
+            // economy-shaped spring. The face backends' head orientation was returned to callers
+            // and never written, so on every 3D rig the head did not tilt at all; Live2D writes
+            // it itself (ParamAngleZ), so ToLive2D deliberately leaves this out.
+            Head.Step(C.HeadTilt * 25.0f, Omega, Zeta, Dt);
+
             // ---- Micro-movement: incommensurate sines, so it never visibly loops ---------------
             const float Amp = FMath::Lerp(0.05f, 1.6f, C.Micro);
             const float SwayA = FMath::Sin(Time * 0.73f * 6.2831853f + Phase[0]);
@@ -280,6 +288,7 @@ namespace MasteryBackendBody
             Out.PelvisYaw = Pelvis.X;
             Out.PelvisRoll = Pelvis.X * 0.4f;
             Out.ClavicleRaise = Clavicle.X;
+            Out.HeadRoll = FMath::Clamp(Head.X, -25.0f, 25.0f);
             Out.NeckYaw = Amp * SwayB;
             Out.NeckPitch = Amp * 0.5f * SwayC;
             // ---- Blink: Poisson onsets at the gated rate, none while a blink is in progress ----
@@ -327,7 +336,7 @@ namespace MasteryBackendBody
         float BlinkT = -1.0f;
         int32 Blinks = 0;
         float Time = 0.0f, BreathPhase = 0.0f;
-        FSpring Lean, Pelvis, Clavicle;
+        FSpring Lean, Pelvis, Clavicle, Head;
         struct FPendingCue { float Timer = 0.0f; float Mag = 0.0f; };
         static constexpr int32 MaxPending = 8;
         FPendingCue Pending[MaxPending];
@@ -366,6 +375,7 @@ namespace MasteryBackendBody
         ApplyBone(Rig, TEXT("clavicle_r"), 0.0f, 0.0f, -F.ClavicleRaise);
         ApplyBone(Rig, TEXT("neck_01"), F.NeckPitch * 0.5f, F.NeckYaw * 0.5f, 0.0f);
         ApplyBone(Rig, TEXT("neck_02"), F.NeckPitch * 0.5f, F.NeckYaw * 0.5f, 0.0f);
+        ApplyBone(Rig, TEXT("head"), 0.0f, 0.0f, F.HeadRoll);
         ApplyBone(Rig, TEXT("FACIAL_L_Eye"), F.EyePitch * EyeRangeDegrees, F.EyeYaw * EyeRangeDegrees, 0.0f);
         ApplyBone(Rig, TEXT("FACIAL_R_Eye"), F.EyePitch * EyeRangeDegrees, F.EyeYaw * EyeRangeDegrees, 0.0f);
     }

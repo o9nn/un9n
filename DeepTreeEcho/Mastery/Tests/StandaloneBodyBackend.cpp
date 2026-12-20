@@ -257,12 +257,12 @@ int main()
     {
         const std::set<std::string> Expected = {
             "pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05",
-            "clavicle_l", "clavicle_r", "neck_01", "neck_02", "FACIAL_L_Eye", "FACIAL_R_Eye" };
+            "clavicle_l", "clavicle_r", "neck_01", "neck_02", "head", "FACIAL_L_Eye", "FACIAL_R_Eye" };
         FSkeletonProbe All;
         MasteryBackendBody::ApplyToSkeleton(All, FBodyMotionFrame());
         std::set<std::string> Written;
         for (auto& W : All.Out) Written.insert(W.first);
-        Check(Written == Expected, "writes exactly the 12 known UE5/MetaHuman joints and nothing else");
+        Check(Written == Expected, "writes exactly the 13 known UE5/MetaHuman joints and nothing else");
 
         FSkeletonProbe Partial;
         Partial.Allowed = { "spine_03", "neck_01" };

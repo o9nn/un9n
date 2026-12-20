@@ -294,7 +294,7 @@ int main()
                         Rec.Written.Num(), Rec.Bones.Num());
             Check(R.Face == ERigDispatchResult::Applied && R.Body == ERigDispatchResult::Applied,
                   "a MetaHuman template routes the face AND the body");
-            Check(Rec.Bones.Num() == 12, "  all 12 declared joints receive the body frame");
+            Check(Rec.Bones.Num() == 13, "  all 13 declared joints receive the body frame");
         }
 
         // Live2D: the body travels inside the face call, so it changes the face's own writes.
@@ -372,10 +372,11 @@ int main()
         Check(CharacterRigDispatch::FindUnverifiedBones(T).Num() == 0,
               "an empty VerifiedBoneNames makes no claim, so reports nothing");
 
-        // A skeleton with the spine and neck but no shoulders and no eye joints - e.g. a body-only
+        // A skeleton with the spine, neck and head but no shoulders and no eye joints - e.g. a body-only
         // export with the face rig stripped.
         const TCHAR* Present[] = { TEXT("pelvis"), TEXT("spine_01"), TEXT("spine_02"), TEXT("spine_03"),
-                                   TEXT("spine_04"), TEXT("spine_05"), TEXT("neck_01"), TEXT("neck_02") };
+                                   TEXT("spine_04"), TEXT("spine_05"), TEXT("neck_01"), TEXT("neck_02"),
+                                   TEXT("head") };
         for (const TCHAR* B : Present) T.Motion.VerifiedBoneNames.Add(B);
 
         const TArray<FString> Missing = CharacterRigDispatch::FindUnverifiedBones(T);

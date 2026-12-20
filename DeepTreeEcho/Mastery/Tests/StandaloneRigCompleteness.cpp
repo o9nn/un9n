@@ -16,12 +16,27 @@
 //                           combination is accepted and then silently half-driven, and none is
 //                           refused without the template having been told why.
 //
+//   [5] per-rig census    - is every pose channel realized on EVERY drivable rig, not merely on
+//                           some rig? Each of the 23 channels is driven in isolation on each of
+//                           the 9 drivable face x body combinations and must move its output.
+//
+// DEFINITION. The harness prints "rig=complete" when, and only when, all of the following hold:
+//   (a) every facial standard the template can declare has a backend or a rename path;
+//   (b) every body standard likewise, on native and non-native skeletons;
+//   (c) dispatch reaches the rig exactly for the templates Validate() accepts (no silent partial);
+//   (d) every one of the 23 pose channels moves the output of every drivable rig.
+// It does NOT claim a standard can express what the standard has no shape for: ARKit has no
+// lip-tightener and no lateral inner brow or chin, and those limits are measured in [2] rather
+// than hidden.
+//
 // Build & run:
 //   g++ -std=c++17 -O2 -I StandaloneShim -o rigcomplete StandaloneRigCompleteness.cpp
 
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "../Character/CharacterRigDispatch.h"
 
@@ -157,7 +172,17 @@ TArray<FRigNameMapping> MixamoRemap()
     Map(M, "clavicle_r", "mixamorig:RightShoulder");
     Map(M, "neck_01",    "mixamorig:Neck");
     Map(M, "neck_02",    "mixamorig:Neck");
+    Map(M, "head",       "mixamorig:Head");
     return M;   // eyes deliberately unmapped - FindUnmappedBones must say so
+}
+
+/** The same Mixamo map with the eyes too - the census needs a COMPLETE remap. */
+TArray<FRigNameMapping> FullMixamoRemap()
+{
+    TArray<FRigNameMapping> M = MixamoRemap();
+    Map(M, "FACIAL_L_Eye", "mixamorig:LeftEye");
+    Map(M, "FACIAL_R_Eye", "mixamorig:RightEye");
+    return M;
 }
 
 /** Every shape the ARKit backend drives, renamed "C_<name>". */
@@ -184,6 +209,54 @@ FBodyMotionFrame SampleFrame()
     return F;
 }
 
+
+/** Every value written, per frame, for N frames of driver + dispatch. */
+std::vector<std::vector<std::pair<std::string, float>>> RenderRig(const FCharacterTemplate& T,
+                                                                  const FMasteryEmbodimentPose& P,
+                                                                  int32 Frames)
+{
+    struct FAll : public IMelodyRigSink, public IFacialCurveSink, public IBodySkeletonSink
+    {
+        std::vector<std::pair<std::string, float>> W;
+        bool HasParameter(const FString&) const override { return true; }
+        void SetParameter(const FString& N, float V) override { W.push_back({N.Str, V}); }
+        bool HasCurve(const FString&) const override { return true; }
+        void SetCurve(const FString& N, float V) override { W.push_back({N.Str, V}); }
+        bool HasBone(const FString&) const override { return true; }
+        void SetBoneRotationOffset(const FString& N, float Pi, float Ya, float Ro) override
+        {
+            W.push_back({N.Str + ".p", Pi}); W.push_back({N.Str + ".y", Ya}); W.push_back({N.Str + ".r", Ro});
+        }
+    };
+    std::vector<std::vector<std::pair<std::string, float>>> Out;
+    MasteryBackendBody::FDriver D(42u);
+    for (int32 i = 0; i < Frames; ++i)
+    {
+        // A cue every 1.5 s, alternating direction: economy and sharpness only show in how the
+        // body answers something, so a census without cues cannot see them.
+        if (i % 90 == 0) { D.React((i / 90) % 2 == 0 ? 0.8f : -0.8f, P); }
+        const FBodyMotionFrame& F = D.Tick(P, 1.0f / 60.0f);
+        FAll Sink;
+        CharacterRigDispatch::ApplyEmbodiment(T, P, &F, &Sink, &Sink, &Sink);
+        Out.push_back(Sink.W);
+    }
+    return Out;
+}
+
+bool Differs(const std::vector<std::vector<std::pair<std::string, float>>>& A,
+             const std::vector<std::vector<std::pair<std::string, float>>>& B)
+{
+    if (A.size() != B.size()) return true;
+    for (size_t f = 0; f < A.size(); ++f)
+    {
+        if (A[f].size() != B[f].size()) return true;
+        for (size_t i = 0; i < A[f].size(); ++i)
+        {
+            if (A[f][i].first != B[f][i].first || std::fabs(A[f][i].second - B[f][i].second) > 1.0e-5f) return true;
+        }
+    }
+    return false;
+}
 } // namespace
 
 int main()
@@ -470,6 +543,100 @@ int main()
         Check(Drivable >= 4 * 2, "ARKit, MetaHuman, Custom+map and Live2D each drive at least two body rigs");
     }
 
-    std::printf("\n%s\n", TestsFailed == 0 ? "=== RigCompleteness=success ===" : "=== FAILURES PRESENT ===");
+
+    // ------------------------------------------------------------------ [5] per-rig census
+    // The channel census (StandaloneChannelRealization) shows each pose channel reaches SOME
+    // rig. That is not the same as reaching THIS character's rig: a channel realized only on
+    // Live2D would leave a MetaHuman character without it. So every channel is driven in
+    // isolation on every fully drivable combination, and must move that rig's output.
+    std::printf("\n[5] every pose channel reaches every drivable rig\n");
+    {
+        struct FChan { const char* Name; void (*Set)(FMasteryEmbodimentPose&); };
+        const FChan Chans[] = {
+            { "BrowRaise",          [](FMasteryEmbodimentPose& P){ P.BrowRaise = 1.0f; } },
+            { "BrowFurrow",         [](FMasteryEmbodimentPose& P){ P.BrowFurrow = 1.0f; } },
+            { "EyeWiden",           [](FMasteryEmbodimentPose& P){ P.EyeWiden = 1.0f; } },
+            { "EyeNarrow",          [](FMasteryEmbodimentPose& P){ P.EyeNarrow = 1.0f; } },
+            { "GazeSteadiness",     [](FMasteryEmbodimentPose& P){ P.GazeSteadiness = 1.0f; } },
+            { "BlinkRate",          [](FMasteryEmbodimentPose& P){ P.BlinkRate = 40.0f; } },
+            { "SaccadeRate",        [](FMasteryEmbodimentPose& P){ P.SaccadeRate = 1.0f; } },
+            { "MouthCornerUp",      [](FMasteryEmbodimentPose& P){ P.MouthCornerUp = 1.0f; } },
+            { "MouthCornerDown",    [](FMasteryEmbodimentPose& P){ P.MouthCornerDown = 1.0f; } },
+            { "MouthTension",       [](FMasteryEmbodimentPose& P){ P.MouthTension = 1.0f; } },
+            { "JawTension",         [](FMasteryEmbodimentPose& P){ P.JawTension = 1.0f; } },
+            { "ChinRaise",          [](FMasteryEmbodimentPose& P){ P.ChinRaise = 1.0f; } },
+            { "PostureUprightness", [](FMasteryEmbodimentPose& P){ P.PostureUprightness = 1.0f; } },
+            { "PostureLean",        [](FMasteryEmbodimentPose& P){ P.PostureLean = 1.0f; } },
+            { "ShoulderTension",    [](FMasteryEmbodimentPose& P){ P.ShoulderTension = 1.0f; } },
+            { "HeadTilt",           [](FMasteryEmbodimentPose& P){ P.HeadTilt = 1.0f; } },
+            { "MicroMovementRate",  [](FMasteryEmbodimentPose& P){ P.MicroMovementRate = 1.0f; } },
+            { "IdleFidget",         [](FMasteryEmbodimentPose& P){ P.IdleFidget = 1.0f; } },
+            { "ReactionSharpness",  [](FMasteryEmbodimentPose& P){ P.ReactionSharpness = 1.0f; } },
+            { "MotionEconomy",      [](FMasteryEmbodimentPose& P){ P.MotionEconomy = 1.0f; } },
+            { "BreathRate",         [](FMasteryEmbodimentPose& P){ P.BreathRate = 30.0f; } },
+            { "Asymmetry",          [](FMasteryEmbodimentPose& P){ P.Asymmetry = 1.0f; } },
+            { "ExpressionIntensity",[](FMasteryEmbodimentPose& P){ P.ExpressionIntensity = 0.2f; } },
+        };
+        const int32 NumChans = (int32)(sizeof(Chans) / sizeof(Chans[0]));
+
+        struct FRig { const char* Name; FCharacterTemplate T; };
+        auto Make = [](EFacialRigStandard Face, bool bMixamo, bool bLive2DBody)
+        {
+            FCharacterTemplate T = BaseTemplate();
+            T.Expression.Standard = Face;
+            if (Face == EFacialRigStandard::Custom)
+            {
+                T.Expression.CustomBaseStandard = EFacialRigStandard::ARKit52;
+                T.Expression.CustomShapeMap = FullCustomFromARKit();
+            }
+            T.Motion.BodyStandard = bLive2DBody ? EBodyRigStandard::Live2DCubism : EBodyRigStandard::UE5Skeleton;
+            if (bMixamo) { T.Geometry.SkeletonId = TEXT("Mixamo"); T.Motion.BoneRemap = FullMixamoRemap(); }
+            return T;
+        };
+        const FRig Rigs[] = {
+            { "ARKit + UE5",          Make(EFacialRigStandard::ARKit52, false, false) },
+            { "ARKit + Mixamo",       Make(EFacialRigStandard::ARKit52, true,  false) },
+            { "MetaHuman + UE5",      Make(EFacialRigStandard::MetaHumanControlRig, false, false) },
+            { "MetaHuman + Mixamo",   Make(EFacialRigStandard::MetaHumanControlRig, true,  false) },
+            { "Custom + UE5",         Make(EFacialRigStandard::Custom, false, false) },
+            { "Custom + Mixamo",      Make(EFacialRigStandard::Custom, true,  false) },
+            { "Live2D + Live2D",      Make(EFacialRigStandard::Live2DCubism, false, true) },
+            { "Live2D + UE5",         Make(EFacialRigStandard::Live2DCubism, false, false) },
+            { "Live2D + Mixamo",      Make(EFacialRigStandard::Live2DCubism, true,  false) },
+        };
+
+        // A mid-range base, so no channel is hidden by sitting at a clamp (an eye already fully
+        // open cannot widen) or by having nothing to scale (intensity of an empty face).
+        FMasteryEmbodimentPose Base = FMasteryEmbodimentPose::Neutral();
+        Base.ExpressionIntensity = 0.8f;
+        Base.BrowRaise = 0.3f; Base.BrowFurrow = 0.3f; Base.EyeWiden = 0.3f; Base.EyeNarrow = 0.3f;
+        Base.MouthCornerUp = 0.3f; Base.MouthCornerDown = 0.3f; Base.MouthTension = 0.3f;
+        Base.JawTension = 0.3f; Base.ChinRaise = 0.3f; Base.ShoulderTension = 0.3f;
+        Base.Asymmetry = 0.3f; Base.HeadTilt = 0.2f;
+        const int32 Frames = 20 * 60;   // long enough for Poisson channels (fidget, blink) to fire
+
+        int32 Gaps = 0;
+        for (const FRig& R : Rigs)
+        {
+            TArray<FString> Probs;
+            const bool bValid = R.T.Validate(Probs) == 0;
+            const auto B = RenderRig(R.T, Base, Frames);
+            std::string Missing;
+            int32 Reached = 0;
+            for (int32 c = 0; c < NumChans; ++c)
+            {
+                FMasteryEmbodimentPose P = Base;
+                Chans[c].Set(P);
+                if (Differs(B, RenderRig(R.T, P, Frames))) { ++Reached; }
+                else { Missing += std::string(" ") + Chans[c].Name; ++Gaps; }
+            }
+            std::printf("      %-20s valid=%d  %2d/%d channels%s%s\n", R.Name, bValid ? 1 : 0, Reached, NumChans,
+                        Missing.empty() ? "" : "  MISSING:", Missing.c_str());
+        }
+        Check(Gaps == 0, "all 23 pose channels move the output of all 9 drivable rigs");
+    }
+
+    std::printf("\n%s\n", TestsFailed == 0 ? "rig=complete" : "rig=INCOMPLETE");
+    std::printf("%s\n", TestsFailed == 0 ? "=== RigCompleteness=success ===" : "=== FAILURES PRESENT ===");
     return TestsFailed;
 }

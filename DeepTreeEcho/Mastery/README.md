@@ -193,6 +193,17 @@ driven, 26 are refused with a reason, and none is accepted and then only partly 
 harness was mutation-tested: summing replaced by overwriting, and each Custom validation rule
 removed in turn, are all caught.
 
+**Every channel reaches every rig.** The channel census only showed each pose channel reaching
+*some* rig. Driving each of the 23 channels alone on each of the 9 drivable face × body
+combinations found real gaps: `HeadTilt` reached no 3D rig (the MetaHuman backend computed a head
+orientation and returned it to callers who never wrote it), and `JawTension`/`ChinRaise` reached
+nothing on Melody's Live2D rig. Head tilt is now the `head` joint, driven through the body
+driver's economy-shaped spring. On Live2D, a raised chin lifts the head (`ParamAngleY`), and a
+clenched jaw or pressed lips shut and flatten the mouth. The Live2D tests against authored
+expressions are unchanged. `StandaloneRigCompleteness` now checks 23/23 on all 9 rigs and prints
+`rig=complete` only when that holds together with the 35-combination dispatch check; its header
+gives the full definition.
+
 **The rig blinks.** All three face backends said a "blink driver" owned blink timing, and none
 existed, so no rig ever closed its eyes: `BlinkRate` produced at most a faint sustained squint.
 The body driver, which already owns time, now starts blinks at the pose's rate (a 250 ms lid
