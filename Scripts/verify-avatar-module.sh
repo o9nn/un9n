@@ -22,7 +22,7 @@ PASS=0
 FAIL=0
 FAILED_FILES=()
 
-for f in DeepTreeEcho/Avatar/*.cpp; do
+for f in DeepTreeEcho/Avatar/*.cpp Source/DeepTreeEcho/AvatarQualityAssurance.cpp; do
     if "$CXX" "${FLAGS[@]}" "$f" 2>/tmp/avatar_verify_err.log; then
         printf 'OK   %s\n' "$(basename "$f")"
         PASS=$((PASS+1))

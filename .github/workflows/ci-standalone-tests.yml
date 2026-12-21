@@ -152,7 +152,11 @@ jobs:
           # Note: PR #46 briefly took the count to 109 (MetaHumanDNABinding.cpp under
           # DeepTreeEcho/Avatar/MetaHuman/) while Actions was not running. That file and its
           # UCLASS header were moved into Source/DeepTreeEcho/ instead of raising this.
-          BASELINE=108
+          #
+          # Lowered to 106: LlamaCppBridge (pure std C++) and AvatarQualityAssurance (UCLASS,
+          # engine deps already in Build.cs) migrated - both had no includers and no
+          # dependencies on other uncompiled implementation files.
+          BASELINE=106
 
           COUNT=$(find DeepTreeEcho -name '*.cpp' -not -path '*/Tests/*' | wc -l)
           echo "Implementation files under DeepTreeEcho/ not compiled by UBT: $COUNT (baseline $BASELINE)"

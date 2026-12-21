@@ -60,7 +60,7 @@
 | Expressive Animation System | ✅ Complete | DeepTreeEcho/Avatar/ExpressiveAnimationSystem.h/.cpp | 7 channels, 4E integration, 713-line header |
 | Advanced Emotion Blending | ✅ Complete | DeepTreeEcho/Avatar/AdvancedEmotionBlending.h/.cpp | Multi-emotion blend with weights |
 | Embodied Avatar Component | ✅ Complete | DeepTreeEcho/Avatar/EmbodiedAvatarComponent.h/.cpp | Body schema, proprioception |
-| Avatar Quality Assurance | ✅ Complete | DeepTreeEcho/Avatar/AvatarQualityAssurance.h/.cpp | Validation and testing |
+| Avatar Quality Assurance | ✅ Complete | Source/DeepTreeEcho/AvatarQualityAssurance.h/.cpp | Validation and testing |
 | Sys6 Avatar Integration | ✅ Complete | DeepTreeEcho/Avatar/Sys6AvatarIntegration.h/.cpp | System 6 integration layer |
 
 ### 3. Avatar Design Studio (NEW)
