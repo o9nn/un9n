@@ -10,11 +10,18 @@
 // NOT COMPILED IN THIS REPO'S CI: there is no UE toolchain there. The standalone header survey
 // reports it as "skip (needs UE)".
 //
+// NOT YET INCLUDABLE FROM THE ENGINE MODULE EITHER. UGameSkillTrainingSystem and
+// UReinforcementLearningBridge live in DeepTreeEcho/GameTraining/, outside Source/DeepTreeEcho/,
+// so UnrealBuildTool compiles neither their .cpp files nor (via UHT) their reflection code. A
+// module file that included this header would fail to build. UMasteryEmbodimentComponent
+// therefore does not include it: it snapshots UGamingMasterySystem itself (that component IS in
+// the module; see MasteryEmbodimentComponent.cpp) and accepts these two through
+// SetExternalReading() until GameTraining is migrated into the module.
+//
 // Usage, once per tick or on demand:
 //
 //     TArray<FMasterySignal> Readings;
 //     if (SkillTraining) Readings.Add(MasteryProviders::FromSkillTraining(MasteryProviderGlue::Snapshot(*SkillTraining)));
-//     if (GamingMastery) Readings.Add(MasteryProviders::FromGamingMastery(MasteryProviderGlue::Snapshot(*GamingMastery)));
 //     if (RLBridge)      Readings.Add(MasteryProviders::FromRLBridge(MasteryProviderGlue::Snapshot(*RLBridge, SecondsSinceStep)));
 //     const FMasterySignal Signal = MasteryProviders::Aggregate(Readings).Signal;
 //     // -> MasteryEmbodimentBinding::Evaluate(Signal, Persona, ...)
@@ -23,9 +30,9 @@
 
 #include "CoreMinimal.h"
 #include "Engine/World.h"
+#include "Components/ActorComponent.h"
 #include "MasteryProviderAdapters.h"
 #include "GameSkillTrainingSystem.h"
-#include "GamingMasterySystem.h"
 #include "ReinforcementLearningBridge.h"
 
 namespace MasteryProviderGlue
@@ -68,33 +75,6 @@ namespace MasteryProviderGlue
                 S.Attempts.Add(AV);
             }
         }
-        return S;
-    }
-
-    /** UGamingMasterySystem: skills plus flow metrics, with the observation count that says
-     *  whether the flow metrics are measurements at all. */
-    inline FGamingMasterySnapshot Snapshot(const UGamingMasterySystem& Sys)
-    {
-        FGamingMasterySnapshot S;
-        S.Now = WorldNow(Sys);
-
-        for (const TPair<FString, FGamingSkillComponent>& Pair : Sys.Skills)
-        {
-            const FGamingSkillComponent& K = Pair.Value;
-            FGamingMasterySkillView V;
-            V.ProficiencyLevel = K.ProficiencyLevel;
-            V.Phase = static_cast<int32>(K.AcquisitionPhase);
-            V.DeliberatePracticeSessions = K.DeliberatePracticeSessions;
-            V.PracticeHours = K.PracticeHours;
-            V.RecentSuccessRate = K.RecentSuccessRate;
-            V.LastPracticeTime = K.LastPracticeTime;
-            S.Skills.Add(V);
-        }
-
-        S.FlowIntensity = Sys.FlowMetrics.FlowIntensity;
-        S.ChallengeSkillBalance = Sys.FlowMetrics.ChallengeSkillBalance;
-        S.FlowObservationCount = Sys.FlowObservationCount;
-        S.LastFlowObservationTime = Sys.LastFlowObservationTime;
         return S;
     }
 

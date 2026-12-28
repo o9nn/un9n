@@ -44,7 +44,7 @@ public class DeepTreeEcho : ModuleRules
 				//
 				// IMPORTANT AND UNRESOLVED: adding an include path does NOT put a .cpp file in
 				// the build. UBT compiles translation units found under the MODULE directory
-				// (Source/DeepTreeEcho/, currently 14 .cpp files). The root DeepTreeEcho/ tree
+				// (Source/DeepTreeEcho/, currently 16 .cpp files). The root DeepTreeEcho/ tree
 				// holds ~106 .cpp files that UBT has never compiled and still does not compile.
 				// These entries fix header resolution only.
 				//

@@ -164,17 +164,21 @@ EmbodimentPose Evaluate(const MasterySignal& Signal, const PersonaProfile& Perso
     EmbodimentPose Pose;
     const float Trust = Signal.GetSignalTrust();
 
-    const float Competence  = Signal.GetCompetence(0.0f);
-    const float Tier        = Signal.GetTier(0.0f);
-    const float Execution   = Signal.GetExecutionQuality(0.0f);
-    const float Timing      = Signal.GetTimingPrecision(0.0f);
-    const float Reflex      = Signal.GetReflexReadiness(0.0f);
-    const float Prediction  = Signal.GetPredictionAccuracy(0.0f);
-    const float Flow        = Signal.GetFlowIntensity(0.0f);
-    const float Balance     = Signal.GetChallengeSkillBalance(0.5f);
-    const float Frustration = Signal.GetFrustration(0.0f);
-    const float Confidence  = Signal.GetConfidence(0.0f);
-    const float Arousal     = Signal.GetArousal(0.0f);
+    // Mirrors the real binding: stale channels decay toward their unmeasured fallback.
+    const float Fresh = Signal.TimeSinceLastEvidence <= 5.0f ? 1.0f
+        : Clamp01(1.0f - (Signal.TimeSinceLastEvidence - 5.0f) / 55.0f);
+    auto Aged = [Fresh](float Value, float IfUnknown) { return Lerp(IfUnknown, Value, Fresh); };
+    const float Competence  = Aged(Signal.GetCompetence(0.0f), 0.0f);
+    const float Tier        = Aged(Signal.GetTier(0.0f), 0.0f);
+    const float Execution   = Aged(Signal.GetExecutionQuality(0.0f), 0.0f);
+    const float Timing      = Aged(Signal.GetTimingPrecision(0.0f), 0.0f);
+    const float Reflex      = Aged(Signal.GetReflexReadiness(0.0f), 0.0f);
+    const float Prediction  = Aged(Signal.GetPredictionAccuracy(0.0f), 0.0f);
+    const float Flow        = Aged(Signal.GetFlowIntensity(0.0f), 0.0f);
+    const float Balance     = Aged(Signal.GetChallengeSkillBalance(0.5f), 0.5f);
+    const float Frustration = Aged(Signal.GetFrustration(0.0f), 0.0f);
+    const float Confidence  = Aged(Signal.GetConfidence(0.0f), 0.0f);
+    const float Arousal     = Aged(Signal.GetArousal(0.0f), 0.0f);
 
     const float Skill = Clamp01(0.5f*Competence + 0.2f*Tier + 0.2f*Execution + 0.1f*Timing);
     const float RawOverload = Clamp01((Balance - 0.5f) * 2.0f);
@@ -411,6 +415,18 @@ int main()
     Stale.TimeSinceLastEvidence = 120.0f;
     Check(Evaluate(Stale, Melody).ExpressionIntensity < Master.ExpressionIntensity,
           "stale evidence decays expressiveness back toward neutral");
+
+    // ...and the BODY too. Capping intensity alone left a minute-old master's motion economy,
+    // stillness and gaze at full expert values. A fully stale reading must look unmeasured.
+    {
+        const EmbodimentPose S = Evaluate(Stale, Melody);
+        const EmbodimentPose U = Evaluate(MakeUnknown(), Melody);
+        std::printf("      fully stale master: economy %.3f fidget %.3f gaze %.3f (unknown: %.3f %.3f %.3f)\n",
+                    S.MotionEconomy, S.IdleFidget, S.GazeSteadiness, U.MotionEconomy, U.IdleFidget, U.GazeSteadiness);
+        Check(std::fabs(S.MotionEconomy - U.MotionEconomy) < 1e-4f && std::fabs(S.IdleFidget - U.IdleFidget) < 1e-4f
+                  && std::fabs(S.GazeSteadiness - U.GazeSteadiness) < 1e-4f,
+              "a fully stale master's body is the unmeasured body, not an expert's");
+    }
 
     // ------------------------------------------------------------------ [7] smoothing
     std::printf("\n[7] smoothing converges, frame-rate independent\n");

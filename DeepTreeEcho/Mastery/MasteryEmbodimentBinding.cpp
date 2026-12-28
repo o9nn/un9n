@@ -6,6 +6,13 @@
 
 #include "MasteryEmbodimentBinding.h"
 
+// Helpers live INSIDE the binding's namespace, not in a file-scope unnamed namespace. This file is
+// compiled into the engine module by Source/DeepTreeEcho/MasteryEmbodimentBindingUnit.cpp, and
+// UnrealBuildTool's unity builds paste several .cpp files into one translation unit; two
+// file-scope helpers both called Clamp01 or Lerp would then collide. Unqualified lookup from
+// MasteryEmbodimentBinding::Evaluate finds these first, whatever else is in the unit.
+namespace MasteryEmbodimentBinding
+{
 namespace
 {
     float Clamp01(float V)
@@ -22,6 +29,14 @@ namespace
     {
         return A + (B - A) * T;
     }
+
+    /** How current the evidence is: 1 up to 5 s old, falling linearly to 0 at 60 s. The same
+     *  curve FMasterySignal::GetSignalTrust() uses, so the two guards agree on what "stale" is. */
+    float Freshness(float SecondsSince)
+    {
+        return SecondsSince <= 5.0f ? 1.0f : Clamp01(1.0f - (SecondsSince - 5.0f) / 55.0f);
+    }
+}
 }
 
 FMasteryEmbodimentPose MasteryEmbodimentBinding::Evaluate(const FMasterySignal& Signal,
@@ -36,18 +51,29 @@ FMasteryEmbodimentPose MasteryEmbodimentBinding::Evaluate(const FMasterySignal& 
     // point of use. Competence unknown -> assume NOT competent. Flow unknown -> assume not in
     // flow. Frustration unknown -> assume calm (the charitable default, and the one that avoids
     // inventing distress the system never observed).
-    const float Competence   = Signal.GetCompetence(0.0f);
-    const float Tier         = Signal.GetTier(0.0f);
-    const float Execution    = Signal.GetExecutionQuality(0.0f);
-    const float Timing       = Signal.GetTimingPrecision(0.0f);
-    const float Reflex       = Signal.GetReflexReadiness(0.0f);
-    const float ComboFlow    = Signal.GetComboFlow(0.0f);
-    const float Prediction   = Signal.GetPredictionAccuracy(0.0f);
-    const float Flow         = Signal.GetFlowIntensity(0.0f);
-    const float Balance      = Signal.GetChallengeSkillBalance(0.5f);  // 0.5 = matched
-    const float Frustration  = Signal.GetFrustration(0.0f);
-    const float Confidence   = Signal.GetConfidence(0.0f);
-    const float Arousal      = Signal.GetArousal(0.0f);
+    //
+    // ...and a STALE channel decays toward that same default, as MasterySignal.h has always said
+    // it should ("Stale signals should decay toward neutral"). Until this was added only Guard 2
+    // looked at staleness, so a minute-old expert reading at zero trust had its intensity capped
+    // but still produced an expert's motion economy, stillness and gaze. Nothing noticed while
+    // every caller evaluated a fresh signal; UMasteryEmbodimentComponent caches its reading between
+    // polls, which is exactly when a reading goes stale. Up to 5 s old this is the identity, so
+    // live behaviour is unchanged.
+    const float Fresh = Freshness(Signal.TimeSinceLastEvidence);
+    auto Aged = [Fresh](float Value, float IfUnknown) { return Lerp(IfUnknown, Value, Fresh); };
+
+    const float Competence   = Aged(Signal.GetCompetence(0.0f), 0.0f);
+    const float Tier         = Aged(Signal.GetTier(0.0f), 0.0f);
+    const float Execution    = Aged(Signal.GetExecutionQuality(0.0f), 0.0f);
+    const float Timing       = Aged(Signal.GetTimingPrecision(0.0f), 0.0f);
+    const float Reflex       = Aged(Signal.GetReflexReadiness(0.0f), 0.0f);
+    const float ComboFlow    = Aged(Signal.GetComboFlow(0.0f), 0.0f);
+    const float Prediction   = Aged(Signal.GetPredictionAccuracy(0.0f), 0.0f);
+    const float Flow         = Aged(Signal.GetFlowIntensity(0.0f), 0.0f);
+    const float Balance      = Aged(Signal.GetChallengeSkillBalance(0.5f), 0.5f);  // 0.5 = matched
+    const float Frustration  = Aged(Signal.GetFrustration(0.0f), 0.0f);
+    const float Confidence   = Aged(Signal.GetConfidence(0.0f), 0.0f);
+    const float Arousal      = Aged(Signal.GetArousal(0.0f), 0.0f);
 
     // Composite competence: sustained skill blended with how cleanly it is being executed now.
     const float Skill = Clamp01(0.5f * Competence + 0.2f * Tier + 0.2f * Execution + 0.1f * Timing);
