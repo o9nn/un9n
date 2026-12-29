@@ -521,19 +521,14 @@ void UOpenCogBridge::UpdateInteroceptiveState(float DeltaTime)
 
 void UOpenCogBridge::UpdateTimeCrystalHierarchy(float DeltaTime)
 {
+    // Each level runs at exactly its own period. Whole periods are removed, not just one: this
+    // component ticks every 16 ms, so the 8 ms level advances two periods per tick, and removing
+    // only one let its phase grow without limit. Completing a level also used to push the next
+    // one forward by 0.1, which made every slower level run about 20% fast. The periods double
+    // exactly, so the levels stay phase-locked without it.
     for (int32 i = 0; i < TimeCrystalPhases.Num(); ++i)
     {
-        float Period = TimeCrystalPeriods[i];
-        TimeCrystalPhases[i] += DeltaTime / Period;
-        if (TimeCrystalPhases[i] >= 1.0f)
-        {
-            TimeCrystalPhases[i] -= 1.0f;
-            // Phase completion at this level triggers the next level
-            if (i < TimeCrystalPhases.Num() - 1)
-            {
-                TimeCrystalPhases[i + 1] += 0.1f;
-            }
-        }
+        TimeCrystalPhases[i] = FMath::Frac(TimeCrystalPhases[i] + DeltaTime / TimeCrystalPeriods[i]);
     }
 
     // Determine current temporal level (highest active)

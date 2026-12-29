@@ -21,6 +21,7 @@ on:
       - 'Source/DeepTreeEcho/**'
       - 'StandaloneShim/**'
       - 'Scripts/verify-mastery-module.sh'
+      - 'Scripts/verify-engine-clocks.sh'
       - '.github/workflows/ci-standalone-tests.yml'
   pull_request:
     branches: [main, develop]
@@ -29,6 +30,7 @@ on:
       - 'Source/DeepTreeEcho/**'
       - 'StandaloneShim/**'
       - 'Scripts/verify-mastery-module.sh'
+      - 'Scripts/verify-engine-clocks.sh'
       - '.github/workflows/ci-standalone-tests.yml'
   workflow_dispatch:
 
@@ -87,6 +89,12 @@ jobs:
         run: |
           chmod +x Scripts/verify-mastery-module.sh
           ./Scripts/verify-mastery-module.sh
+
+      # Runs the real cognitive-cycle, Sys6 and OpenCog clocks and times them.
+      - name: Time engine clocks
+        run: |
+          chmod +x Scripts/verify-engine-clocks.sh
+          ./Scripts/verify-engine-clocks.sh
 
       # A cheap, high-value structural check: two consecutive `class X : public Y` lines is
       # exactly the shape the main merge produced when it appended a new API-macro declaration
