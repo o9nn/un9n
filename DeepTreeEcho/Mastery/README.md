@@ -243,9 +243,45 @@ averaging it away. Measured end to end through the real binding, an expert snaps
 economy 0.90 against a novice's 0.33, and three unmeasured providers give exactly the pose of an
 empty signal (`Tests/StandaloneMasteryProviders.cpp`, mutation-tested).
 
-**Still not built:** a caller that runs the glue each tick and feeds the binding inside the engine.
-The adapters, aggregator and glue exist; wiring them into a component's tick needs a UE build to
-verify, which this repo's CI does not have.
+**Run every tick by a component.** `UMasteryEmbodimentComponent`
+(`Source/DeepTreeEcho/MasteryEmbodimentComponent.h/.cpp`) is the engine-side caller: each tick it
+snapshots the providers on its actor, aggregates them, evaluates the binding and ticks the body
+driver, and exposes the pose, the body frame and `ApplyToRig()`. It is deliberately thin. Every
+decision is in `Providers/MasteryEmbodimentDriver.h`, which is tested standalone
+(`Tests/StandaloneMasteryEmbodimentDriver.cpp`, mutation-tested):
+
+- Providers are polled every `ProviderPollInterval` (0.25 s), not every frame; the first tick
+  always polls. Counting the polling frame itself matters: without it 0.25 s at 60 fps polled every
+  16 frames.
+- Between polls the cached reading **ages**. A component that aggregated once and reused the
+  result would freeze the signal's age, and a player who stopped playing ten minutes ago would keep
+  an expert's carriage indefinitely. An empty poll (providers removed) drops trust to zero at once.
+- Readings from producers the module cannot see arrive through `SetExternalReading(Source, …)`,
+  one per source, ageing from arrival.
+
+Three things had to change for that to work in the engine at all:
+
+- **The binding was never compiled into the module.** `MasteryEmbodimentBinding.cpp` is outside
+  `Source/DeepTreeEcho/`, so anything calling it would have failed to link.
+  `Source/DeepTreeEcho/MasteryEmbodimentBindingUnit.cpp` now compiles it there, and its helpers moved
+  inside `namespace MasteryEmbodimentBinding` so a unity build cannot collide them with other files.
+- **Stale readings kept an expert's body.** Staleness only ever capped expression intensity; the
+  channel values ignored it, so a minute-old master at zero trust still had motion economy 0.73,
+  fidget 0.07 and gaze steadiness 0.92 (unmeasured: 0.25, 0.65, 0.30). The contract always said
+  "stale signals should decay toward neutral"; the binding now blends each channel toward its
+  unmeasured fallback by freshness alone (full up to 5 s, none by 60 s). Every pre-existing harness
+  produces byte-identical output, because live readings are under 5 s old.
+- **Only one provider is reachable from the engine.** `UGamingMasterySystem` is in the module and
+  is found automatically. `UGameSkillTrainingSystem` and `UReinforcementLearningBridge` are in
+  `DeepTreeEcho/GameTraining/`, which UBT does not compile, so the component cannot name them; feed
+  them through `SetExternalReading()` until GameTraining moves into the module.
+
+The component is syntax-checked against `StandaloneShim/` by `Scripts/verify-mastery-module.sh`
+(now a CI step). It has **not** been through a real UnrealBuildTool/UHT build.
+
+**Still not built:** the GameTraining migration that would let the component snapshot all three
+providers itself, and engine-side rig sinks (`IFacialCurveSink`, `IBodySkeletonSink`) over a real
+skeletal mesh for `ApplyToRig()` to write into.
 
 Two design coefficients were corrected by the test rather than by review:
 
