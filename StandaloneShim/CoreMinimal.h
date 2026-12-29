@@ -803,6 +803,20 @@ struct FMath {
 enum ELevelTick : int;
 struct FActorComponentTickFunction;
 
+// -----------------------------------------------------------------------------
+// Standalone host hooks.
+//
+// By default there is no world and no owning actor: GetWorld() and GetOwner()
+// return nullptr, exactly as before these hooks existed, so syntax-only checks
+// are unaffected. A program that actually RUNS module code against this shim
+// (.claude/skills/run-deep-tree-echo-unreal/host.cpp) installs a world here and
+// gives each component an owner, so `GetWorld()->GetTimeSeconds()` and
+// `GetOwner()->FindComponentByClass<T>()` stop being calls on a null pointer.
+// The owner's FindComponentByClass still finds nothing.
+// -----------------------------------------------------------------------------
+class UWorld;
+inline UWorld*& StandaloneShimWorld() { static UWorld* World = nullptr; return World; }
+
 class UObject {
 public:
     virtual ~UObject() = default;
@@ -889,7 +903,7 @@ public:
     FVector GetActorRightVector() const { return FVector::RightVector; }
     FVector GetActorUpVector() const { return FVector::UpVector; }
     
-    class UWorld* GetWorld() const { return nullptr; }
+    class UWorld* GetWorld() const { return StandaloneShimWorld(); }
     
     template<typename T>
     T* FindComponentByClass() const { return nullptr; }
@@ -925,10 +939,13 @@ public:
     virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) {}
     virtual void EndPlay(EEndPlayReason::Type EndPlayReason) { (void)EndPlayReason; }
     
-    AActor* GetOwner() const { return nullptr; }
+    AActor* GetOwner() const { return StandaloneShimOwner; }
     void SetComponentTickEnabled(bool bEnabled) {}
     bool IsComponentTickEnabled() const { return PrimaryComponentTick.bCanEverTick; }
-    UWorld* GetWorld() const { return nullptr; }
+    UWorld* GetWorld() const { return StandaloneShimWorld(); }
+
+    /** Standalone host hook: null unless a host assigns one. See StandaloneShimWorld(). */
+    AActor* StandaloneShimOwner = nullptr;
 };
 
 class USceneComponent : public UActorComponent {
@@ -982,8 +999,12 @@ public:
         (void)OutHit; (void)Start; (void)End; (void)TraceChannel; (void)Params;
         return false;
     }
-    float GetTimeSeconds() const { return 0.0f; }
-    float GetDeltaSeconds() const { return 0.0f; }
+    float GetTimeSeconds() const { return StandaloneShimTimeSeconds; }
+    float GetDeltaSeconds() const { return StandaloneShimDeltaSeconds; }
+
+    /** Standalone host hooks: zero unless a host advances them. */
+    float StandaloneShimTimeSeconds = 0.0f;
+    float StandaloneShimDeltaSeconds = 0.0f;
 };
 
 // =============================================================================
@@ -1089,6 +1110,12 @@ enum class ELogVerbosity { NoLogging, Fatal, Error, Warning, Display, Log, Verbo
 // =============================================================================
 
 #define TEXT(x) x
+// String conversions. TCHAR is char here, so these are the identity; in the engine they return a
+// temporary that lives until the end of the full expression, so use them only as an argument.
+#define TCHAR_TO_UTF8(x) (x)
+#define UTF8_TO_TCHAR(x) (x)
+#define TCHAR_TO_ANSI(x) (x)
+#define ANSI_TO_TCHAR(x) (x)
 #define TEXTVIEW(x) x
 
 #define FORCEINLINE inline

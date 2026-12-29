@@ -260,6 +260,9 @@ Content/*
 !Content/.gitkeep
 !Content/DeepTreeEcho/
 !Content/DeepTreeEcho/**
+
+# Time crystal neuron model: the generator's Torch nn skeleton, kept beside the JSON it came from
+!/DeepTreeEcho/TimeCrystal/Model/*.lua
 !Content/Python/
 !Content/Python/**
 !Content/MetaHuman/

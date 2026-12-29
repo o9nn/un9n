@@ -1,0 +1,946 @@
+{
+  "context": "deep tree echo agent",
+  "structure": [
+    3,
+    4,
+    3,
+    3
+  ],
+  "domains": [
+    {
+      "name": "dendrite",
+      "layers": [
+        {
+          "name": "layer_1",
+          "components": [
+            {
+              "name": "Ax",
+              "abbreviation": "Ax",
+              "temporal_scale": "ultra_fast",
+              "period": 0.008,
+              "category": "anatomic",
+              "context_mapping": "reservoir_state_propagation"
+            },
+            {
+              "name": "Pr-Ch(3)",
+              "abbreviation": "Pr-Ch(3)",
+              "temporal_scale": "ultra_fast",
+              "period": 0.008,
+              "category": "anatomic",
+              "context_mapping": "sensory_sample_channel"
+            },
+            {
+              "name": "Io-Ch",
+              "abbreviation": "Io-Ch",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "input_gate"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "reservoir_leak"
+            },
+            {
+              "name": "Ax",
+              "abbreviation": "Ax",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "echo_propagation"
+            },
+            {
+              "name": "Me",
+              "abbreviation": "Me",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "membrane_boundary"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "proprioceptive_antenna"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "body_schema_surface"
+            }
+          ]
+        },
+        {
+          "name": "layer_2",
+          "components": [
+            {
+              "name": "Io-Ch",
+              "abbreviation": "Io-Ch",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "input_gate"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "reservoir_leak"
+            },
+            {
+              "name": "Ax",
+              "abbreviation": "Ax",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "echo_propagation"
+            },
+            {
+              "name": "Me",
+              "abbreviation": "Me",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "membrane_boundary"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "proprioceptive_antenna"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "body_schema_surface"
+            },
+            {
+              "name": "AIS[3]",
+              "abbreviation": "AIS[3]",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "action_initiation"
+            },
+            {
+              "name": "An-n",
+              "abbreviation": "An-n",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "local_pattern_detection"
+            },
+            {
+              "name": "En-re-Mi",
+              "abbreviation": "En-re-Mi",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "interoceptive_energy_budget"
+            }
+          ]
+        },
+        {
+          "name": "layer_3",
+          "components": [
+            {
+              "name": "Me",
+              "abbreviation": "Me",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "membrane_boundary"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "proprioceptive_antenna"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "body_schema_surface"
+            },
+            {
+              "name": "AIS[3]",
+              "abbreviation": "AIS[3]",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "action_initiation"
+            },
+            {
+              "name": "An-n",
+              "abbreviation": "An-n",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "local_pattern_detection"
+            },
+            {
+              "name": "En-re-Mi",
+              "abbreviation": "En-re-Mi",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "interoceptive_energy_budget"
+            },
+            {
+              "name": "Ch-Co",
+              "abbreviation": "Ch-Co",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "mechanical",
+              "context_mapping": "nested_shell_recursion"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "anatomic",
+              "context_mapping": "sensorimotor_contingency"
+            },
+            {
+              "name": "Se-n",
+              "abbreviation": "Se-n",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "anatomic",
+              "context_mapping": "afferent_perception"
+            }
+          ]
+        },
+        {
+          "name": "layer_4",
+          "components": [
+            {
+              "name": "AIS[3]",
+              "abbreviation": "AIS[3]",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "action_initiation"
+            },
+            {
+              "name": "An-n",
+              "abbreviation": "An-n",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "local_pattern_detection"
+            },
+            {
+              "name": "En-re-Mi",
+              "abbreviation": "En-re-Mi",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "interoceptive_energy_budget"
+            },
+            {
+              "name": "Ch-Co",
+              "abbreviation": "Ch-Co",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "mechanical",
+              "context_mapping": "nested_shell_recursion"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "anatomic",
+              "context_mapping": "sensorimotor_contingency"
+            },
+            {
+              "name": "Se-n",
+              "abbreviation": "Se-n",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "anatomic",
+              "context_mapping": "afferent_perception"
+            },
+            {
+              "name": "Ca",
+              "abbreviation": "Ca",
+              "temporal_scale": "slow",
+              "period": 0.25,
+              "category": "morphological",
+              "context_mapping": "working_memory_buffer"
+            },
+            {
+              "name": "Mu-p",
+              "abbreviation": "Mu-p",
+              "temporal_scale": "slow",
+              "period": 0.25,
+              "category": "morphological",
+              "context_mapping": "cross_reservoir_coupling"
+            },
+            {
+              "name": "Fi-lo",
+              "abbreviation": "Fi-lo",
+              "temporal_scale": "slow",
+              "period": 0.25,
+              "category": "feedback",
+              "context_mapping": "prediction_error_feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "soma",
+      "layers": [
+        {
+          "name": "layer_1",
+          "components": [
+            {
+              "name": "Ch-Co",
+              "abbreviation": "Ch-Co",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "mechanical",
+              "context_mapping": "nested_shell_recursion"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "anatomic",
+              "context_mapping": "sensorimotor_contingency"
+            },
+            {
+              "name": "Se-n",
+              "abbreviation": "Se-n",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "anatomic",
+              "context_mapping": "afferent_perception"
+            },
+            {
+              "name": "Ca",
+              "abbreviation": "Ca",
+              "temporal_scale": "slow",
+              "period": 0.25,
+              "category": "morphological",
+              "context_mapping": "working_memory_buffer"
+            },
+            {
+              "name": "Mu-p",
+              "abbreviation": "Mu-p",
+              "temporal_scale": "slow",
+              "period": 0.25,
+              "category": "morphological",
+              "context_mapping": "cross_reservoir_coupling"
+            },
+            {
+              "name": "Fi-lo",
+              "abbreviation": "Fi-lo",
+              "temporal_scale": "slow",
+              "period": 0.25,
+              "category": "feedback",
+              "context_mapping": "prediction_error_feedback"
+            },
+            {
+              "name": "Rh",
+              "abbreviation": "Rh",
+              "temporal_scale": "very_slow",
+              "period": 0.33,
+              "category": "rhythm",
+              "context_mapping": "stream_phase_rhythm"
+            },
+            {
+              "name": "Ep",
+              "abbreviation": "Ep",
+              "temporal_scale": "very_slow",
+              "period": 0.33,
+              "category": "rhythm",
+              "context_mapping": "salience_polarization"
+            },
+            {
+              "name": "Io",
+              "abbreviation": "Io",
+              "temporal_scale": "very_slow",
+              "period": 0.33,
+              "category": "rhythm",
+              "context_mapping": "neurochemical_modulation"
+            }
+          ]
+        },
+        {
+          "name": "layer_2",
+          "components": [
+            {
+              "name": "Ca",
+              "abbreviation": "Ca",
+              "temporal_scale": "slow",
+              "period": 0.25,
+              "category": "morphological",
+              "context_mapping": "working_memory_buffer"
+            },
+            {
+              "name": "Mu-p",
+              "abbreviation": "Mu-p",
+              "temporal_scale": "slow",
+              "period": 0.25,
+              "category": "morphological",
+              "context_mapping": "cross_reservoir_coupling"
+            },
+            {
+              "name": "Fi-lo",
+              "abbreviation": "Fi-lo",
+              "temporal_scale": "slow",
+              "period": 0.25,
+              "category": "feedback",
+              "context_mapping": "prediction_error_feedback"
+            },
+            {
+              "name": "Rh",
+              "abbreviation": "Rh",
+              "temporal_scale": "very_slow",
+              "period": 0.33,
+              "category": "rhythm",
+              "context_mapping": "stream_phase_rhythm"
+            },
+            {
+              "name": "Ep",
+              "abbreviation": "Ep",
+              "temporal_scale": "very_slow",
+              "period": 0.33,
+              "category": "rhythm",
+              "context_mapping": "salience_polarization"
+            },
+            {
+              "name": "Io",
+              "abbreviation": "Io",
+              "temporal_scale": "very_slow",
+              "period": 0.33,
+              "category": "rhythm",
+              "context_mapping": "neurochemical_modulation"
+            },
+            {
+              "name": "Bu",
+              "abbreviation": "Bu",
+              "temporal_scale": "ultra_slow",
+              "period": 0.5,
+              "category": "mechanical",
+              "context_mapping": "action_commitment"
+            },
+            {
+              "name": "Au",
+              "abbreviation": "Au",
+              "temporal_scale": "ultra_slow",
+              "period": 0.5,
+              "category": "mechanical",
+              "context_mapping": "homeostatic_regulation"
+            },
+            {
+              "name": "Gl-S",
+              "abbreviation": "Gl-S",
+              "temporal_scale": "ultra_slow",
+              "period": 0.5,
+              "category": "other",
+              "context_mapping": "triadic_synchronization"
+            }
+          ]
+        },
+        {
+          "name": "layer_3",
+          "components": [
+            {
+              "name": "Rh",
+              "abbreviation": "Rh",
+              "temporal_scale": "very_slow",
+              "period": 0.33,
+              "category": "rhythm",
+              "context_mapping": "stream_phase_rhythm"
+            },
+            {
+              "name": "Ep",
+              "abbreviation": "Ep",
+              "temporal_scale": "very_slow",
+              "period": 0.33,
+              "category": "rhythm",
+              "context_mapping": "salience_polarization"
+            },
+            {
+              "name": "Io",
+              "abbreviation": "Io",
+              "temporal_scale": "very_slow",
+              "period": 0.33,
+              "category": "rhythm",
+              "context_mapping": "neurochemical_modulation"
+            },
+            {
+              "name": "Bu",
+              "abbreviation": "Bu",
+              "temporal_scale": "ultra_slow",
+              "period": 0.5,
+              "category": "mechanical",
+              "context_mapping": "action_commitment"
+            },
+            {
+              "name": "Au",
+              "abbreviation": "Au",
+              "temporal_scale": "ultra_slow",
+              "period": 0.5,
+              "category": "mechanical",
+              "context_mapping": "homeostatic_regulation"
+            },
+            {
+              "name": "Gl-S",
+              "abbreviation": "Gl-S",
+              "temporal_scale": "ultra_slow",
+              "period": 0.5,
+              "category": "other",
+              "context_mapping": "triadic_synchronization"
+            },
+            {
+              "name": "Me-Rh",
+              "abbreviation": "Me-Rh",
+              "temporal_scale": "slowest",
+              "period": 1.0,
+              "category": "rhythm",
+              "context_mapping": "cognitive_step_clock"
+            },
+            {
+              "name": "Fi-lo",
+              "abbreviation": "Fi-lo",
+              "temporal_scale": "slowest",
+              "period": 1.0,
+              "category": "feedback",
+              "context_mapping": "reflective_feedback"
+            },
+            {
+              "name": "Ui-p",
+              "abbreviation": "Ui-p",
+              "temporal_scale": "slowest",
+              "period": 1.0,
+              "category": "morphological",
+              "context_mapping": "global_context"
+            }
+          ]
+        },
+        {
+          "name": "layer_4",
+          "components": [
+            {
+              "name": "Bu",
+              "abbreviation": "Bu",
+              "temporal_scale": "ultra_slow",
+              "period": 0.5,
+              "category": "mechanical",
+              "context_mapping": "action_commitment"
+            },
+            {
+              "name": "Au",
+              "abbreviation": "Au",
+              "temporal_scale": "ultra_slow",
+              "period": 0.5,
+              "category": "mechanical",
+              "context_mapping": "homeostatic_regulation"
+            },
+            {
+              "name": "Gl-S",
+              "abbreviation": "Gl-S",
+              "temporal_scale": "ultra_slow",
+              "period": 0.5,
+              "category": "other",
+              "context_mapping": "triadic_synchronization"
+            },
+            {
+              "name": "Me-Rh",
+              "abbreviation": "Me-Rh",
+              "temporal_scale": "slowest",
+              "period": 1.0,
+              "category": "rhythm",
+              "context_mapping": "cognitive_step_clock"
+            },
+            {
+              "name": "Fi-lo",
+              "abbreviation": "Fi-lo",
+              "temporal_scale": "slowest",
+              "period": 1.0,
+              "category": "feedback",
+              "context_mapping": "reflective_feedback"
+            },
+            {
+              "name": "Ui-p",
+              "abbreviation": "Ui-p",
+              "temporal_scale": "slowest",
+              "period": 1.0,
+              "category": "morphological",
+              "context_mapping": "global_context"
+            },
+            {
+              "name": "Ax",
+              "abbreviation": "Ax",
+              "temporal_scale": "ultra_fast",
+              "period": 0.008,
+              "category": "anatomic",
+              "context_mapping": "reservoir_state_propagation"
+            },
+            {
+              "name": "Pr-Ch(3)",
+              "abbreviation": "Pr-Ch(3)",
+              "temporal_scale": "ultra_fast",
+              "period": 0.008,
+              "category": "anatomic",
+              "context_mapping": "sensory_sample_channel"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "axon",
+      "layers": [
+        {
+          "name": "layer_1",
+          "components": [
+            {
+              "name": "Me-Rh",
+              "abbreviation": "Me-Rh",
+              "temporal_scale": "slowest",
+              "period": 1.0,
+              "category": "rhythm",
+              "context_mapping": "cognitive_step_clock"
+            },
+            {
+              "name": "Fi-lo",
+              "abbreviation": "Fi-lo",
+              "temporal_scale": "slowest",
+              "period": 1.0,
+              "category": "feedback",
+              "context_mapping": "reflective_feedback"
+            },
+            {
+              "name": "Ui-p",
+              "abbreviation": "Ui-p",
+              "temporal_scale": "slowest",
+              "period": 1.0,
+              "category": "morphological",
+              "context_mapping": "global_context"
+            },
+            {
+              "name": "Ax",
+              "abbreviation": "Ax",
+              "temporal_scale": "ultra_fast",
+              "period": 0.008,
+              "category": "anatomic",
+              "context_mapping": "reservoir_state_propagation"
+            },
+            {
+              "name": "Pr-Ch(3)",
+              "abbreviation": "Pr-Ch(3)",
+              "temporal_scale": "ultra_fast",
+              "period": 0.008,
+              "category": "anatomic",
+              "context_mapping": "sensory_sample_channel"
+            },
+            {
+              "name": "Io-Ch",
+              "abbreviation": "Io-Ch",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "input_gate"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "reservoir_leak"
+            },
+            {
+              "name": "Ax",
+              "abbreviation": "Ax",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "echo_propagation"
+            }
+          ]
+        },
+        {
+          "name": "layer_2",
+          "components": [
+            {
+              "name": "Ax",
+              "abbreviation": "Ax",
+              "temporal_scale": "ultra_fast",
+              "period": 0.008,
+              "category": "anatomic",
+              "context_mapping": "reservoir_state_propagation"
+            },
+            {
+              "name": "Pr-Ch(3)",
+              "abbreviation": "Pr-Ch(3)",
+              "temporal_scale": "ultra_fast",
+              "period": 0.008,
+              "category": "anatomic",
+              "context_mapping": "sensory_sample_channel"
+            },
+            {
+              "name": "Io-Ch",
+              "abbreviation": "Io-Ch",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "input_gate"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "reservoir_leak"
+            },
+            {
+              "name": "Ax",
+              "abbreviation": "Ax",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "echo_propagation"
+            },
+            {
+              "name": "Me",
+              "abbreviation": "Me",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "membrane_boundary"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "proprioceptive_antenna"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "body_schema_surface"
+            }
+          ]
+        },
+        {
+          "name": "layer_3",
+          "components": [
+            {
+              "name": "Io-Ch",
+              "abbreviation": "Io-Ch",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "input_gate"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "reservoir_leak"
+            },
+            {
+              "name": "Ax",
+              "abbreviation": "Ax",
+              "temporal_scale": "fast",
+              "period": 0.026,
+              "category": "anatomic",
+              "context_mapping": "echo_propagation"
+            },
+            {
+              "name": "Me",
+              "abbreviation": "Me",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "membrane_boundary"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "proprioceptive_antenna"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "body_schema_surface"
+            },
+            {
+              "name": "AIS[3]",
+              "abbreviation": "AIS[3]",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "action_initiation"
+            },
+            {
+              "name": "An-n",
+              "abbreviation": "An-n",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "local_pattern_detection"
+            },
+            {
+              "name": "En-re-Mi",
+              "abbreviation": "En-re-Mi",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "interoceptive_energy_budget"
+            }
+          ]
+        },
+        {
+          "name": "layer_4",
+          "components": [
+            {
+              "name": "Me",
+              "abbreviation": "Me",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "membrane_boundary"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "proprioceptive_antenna"
+            },
+            {
+              "name": "Li",
+              "abbreviation": "Li",
+              "temporal_scale": "medium_fast",
+              "period": 0.052,
+              "category": "anatomic",
+              "context_mapping": "body_schema_surface"
+            },
+            {
+              "name": "AIS[3]",
+              "abbreviation": "AIS[3]",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "action_initiation"
+            },
+            {
+              "name": "An-n",
+              "abbreviation": "An-n",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "local_pattern_detection"
+            },
+            {
+              "name": "En-re-Mi",
+              "abbreviation": "En-re-Mi",
+              "temporal_scale": "medium",
+              "period": 0.11,
+              "category": "anatomic",
+              "context_mapping": "interoceptive_energy_budget"
+            },
+            {
+              "name": "Ch-Co",
+              "abbreviation": "Ch-Co",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "mechanical",
+              "context_mapping": "nested_shell_recursion"
+            },
+            {
+              "name": "Ac",
+              "abbreviation": "Ac",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "anatomic",
+              "context_mapping": "sensorimotor_contingency"
+            },
+            {
+              "name": "Se-n",
+              "abbreviation": "Se-n",
+              "temporal_scale": "medium_slow",
+              "period": 0.16,
+              "category": "anatomic",
+              "context_mapping": "afferent_perception"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cycle_length": 1716.0,
+  "universal_sets": [
+    "Bu",
+    "Au",
+    "Gl-S",
+    "Me-Rh",
+    "Fi-lo",
+    "Ui-p"
+  ],
+  "particular_sets": [
+    "Ax",
+    "Pr-Ch(3)",
+    "Io-Ch",
+    "Li",
+    "Me",
+    "Ac",
+    "AIS[3]",
+    "An-n",
+    "En-re-Mi",
+    "Ch-Co",
+    "Se-n",
+    "Ca",
+    "Mu-p",
+    "Fi-lo",
+    "Rh",
+    "Ep",
+    "Io"
+  ]
+}
