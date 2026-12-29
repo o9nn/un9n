@@ -22,6 +22,7 @@ on:
       - 'StandaloneShim/**'
       - 'Scripts/verify-mastery-module.sh'
       - 'Scripts/verify-timecrystal-module.sh'
+      - 'Scripts/verify-eukaryoticml-module.sh'
       - '.github/workflows/ci-standalone-tests.yml'
   pull_request:
     branches: [main, develop]
@@ -31,6 +32,7 @@ on:
       - 'StandaloneShim/**'
       - 'Scripts/verify-mastery-module.sh'
       - 'Scripts/verify-timecrystal-module.sh'
+      - 'Scripts/verify-eukaryoticml-module.sh'
       - '.github/workflows/ci-standalone-tests.yml'
   workflow_dispatch:
 
@@ -96,6 +98,13 @@ jobs:
         run: |
           chmod +x Scripts/verify-timecrystal-module.sh
           ./Scripts/verify-timecrystal-module.sh
+
+      # The EukaryoticML cell: the component against StandaloneShim/, and the contract itself -
+      # its manifest hash, its stated counts, and the data header generated from it.
+      - name: Check EukaryoticML module files
+        run: |
+          chmod +x Scripts/verify-eukaryoticml-module.sh
+          ./Scripts/verify-eukaryoticml-module.sh
 
       # A cheap, high-value structural check: two consecutive `class X : public Y` lines is
       # exactly the shape the main merge produced when it appended a new API-macro declaration

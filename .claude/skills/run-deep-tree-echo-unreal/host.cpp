@@ -346,8 +346,130 @@ bool ProbeMasteryEmbodiment(UMasteryEmbodimentComponent& C, const std::string& V
 }
 #endif
 
+// ---- UEukaryoticCellComponent -----------------------------------------------------------------
+#ifdef DTE_HAS_UEukaryoticCellComponent
+const char* CellStatusName(EEukaryoticCellStatus Status)
+{
+    switch (Status)
+    {
+    case EEukaryoticCellStatus::Alarm:     return "alarm";
+    case EEukaryoticCellStatus::Pathology: return "PATHOLOGY";
+    default:                               return "normal";
+    }
+}
+
+bool ParseHomeostat(const std::string& Text, EEukaryoticHomeostat& Out)
+{
+    const std::string T = Lower(Text);
+    if (T == "calcium" || T == "ca")   { Out = EEukaryoticHomeostat::Calcium; return true; }
+    if (T == "camp")                   { Out = EEukaryoticHomeostat::CyclicAmp; return true; }
+    if (T == "ip3")                    { Out = EEukaryoticHomeostat::Ip3; return true; }
+    if (T == "atp-adp" || T == "atp")  { Out = EEukaryoticHomeostat::AtpAdpRatio; return true; }
+    if (T == "ros")                    { Out = EEukaryoticHomeostat::Ros; return true; }
+    return false;
+}
+
+bool ProbeEukaryoticCell(UEukaryoticCellComponent& C, const std::string& Verb, const FArgs& A)
+{
+    const EEukaryoticHomeostat All[5] = { EEukaryoticHomeostat::Calcium, EEukaryoticHomeostat::CyclicAmp,
+                                          EEukaryoticHomeostat::Ip3, EEukaryoticHomeostat::AtpAdpRatio,
+                                          EEukaryoticHomeostat::Ros };
+    const char* const Short[5] = { "calcium", "camp", "ip3", "atp-adp", "ros" };
+
+    if (Verb == "state")
+    {
+        std::printf("status %s  energy %.3f  stress %.3f\n", CellStatusName(C.GetStatus()), C.GetEnergy(), C.GetStress());
+        for (int i = 0; i < 5; ++i)
+        {
+            const FEukaryoticHomeostatReading R = C.GetHomeostat(All[i]);
+            std::printf("  %-8s %10.4f %-26s rest %-8g excursion %.3f  %s\n", Short[i], R.Value, R.Unit.c_str(),
+                        R.Resting, R.Excursion, CellStatusName(R.Status));
+        }
+        const TArray<FName> Active = C.GetActivePathologies();
+        std::printf("pathologies:");
+        for (const FName& Id : Active) std::printf(" %s", Id.ToString().c_str());
+        std::printf("%s\n", Active.Num() == 0 ? " none" : "");
+        return true;
+    }
+    if (Verb == "set" || Verb == "disturb")
+    {
+        EEukaryoticHomeostat Variable;
+        float Value = 0.0f;
+        if (A.size() != 2 || !ParseHomeostat(A[0], Variable) || !ToFloat(A[1], Value)) return Fail("usage: <name> " + Verb + " <calcium|camp|ip3|atp-adp|ros> <value>");
+        if (Verb == "set") C.SetHomeostat(Variable, Value); else C.Disturb(Variable, Value);
+        const FEukaryoticHomeostatReading R = C.GetHomeostat(Variable);
+        std::printf("%s %.4f  %s  (cell: %s)\n", R.Name.ToString().c_str(), R.Value, CellStatusName(R.Status), CellStatusName(C.GetStatus()));
+        return true;
+    }
+    if (Verb == "param")
+    {
+        float Value = 0.0f;
+        if (A.size() < 2 || A.size() > 3 || (A.size() == 3 && !ToFloat(A[2], Value))) return Fail("usage: <name> param <organelle> <parameter> [value]");
+        const FName Organelle(A[0].c_str()), Parameter(A[1].c_str());
+        if (A.size() == 3 && !C.SetParameter(Organelle, Parameter, Value)) return Fail("no parameter " + A[0] + "." + A[1]);
+        bool bFound = false;
+        const float Now = C.GetParameter(Organelle, Parameter, bFound);
+        if (!bFound) return Fail("no parameter " + A[0] + "." + A[1]);
+        std::printf("%s.%s = %g  (%s)\n", A[0].c_str(), A[1].c_str(), Now, C.IsParameterInRange(Organelle, Parameter) ? "in range" : "OUT OF RANGE");
+        return true;
+    }
+    if (Verb == "raise" || Verb == "clear")
+    {
+        if (A.size() != 1) return Fail("usage: <name> " + Verb + " <trigger text, e.g. cathepsin_deficiency>");
+        if (!C.RaiseCondition(FString(A[0].c_str()), Verb == "raise")) return Fail("'" + A[0] + "' is not a condition a caller can raise");
+        std::printf("cell: %s\n", CellStatusName(C.GetStatus()));
+        return true;
+    }
+    if (Verb == "rate")
+    {
+        // rate <enzyme> <substrate uM> [inhibitor=uM ...]
+        float Substrate = 0.0f;
+        if (A.size() < 2 || !ToFloat(A[1], Substrate)) return Fail("usage: <name> rate <enzyme id> <substrate uM> [inhibitor=uM ...]");
+        TMap<FName, float> Inhibitors;
+        for (std::size_t i = 2; i < A.size(); ++i)
+        {
+            const std::size_t Equals = A[i].find('=');
+            float Concentration = 0.0f;
+            if (Equals == std::string::npos || !ToFloat(A[i].substr(Equals + 1), Concentration)) return Fail("inhibitors are written name=uM");
+            Inhibitors.Add(FName(A[i].substr(0, Equals).c_str()), Concentration);
+        }
+        const FEukaryoticReactionRate R = C.CalculateReactionRate(FName(A[0].c_str()), Substrate, Inhibitors);
+        if (!R.bValid) return Fail("unknown enzyme, an inhibitor that is not one of its competitive inhibitors, or a negative concentration");
+        std::printf("rate %.4f umol/min/mg  saturation %.4f  inhibition-factor %.4f\n", R.Rate, R.SaturationFraction, R.InhibitionFactor);
+        return true;
+    }
+    if (Verb == "charge")
+    {
+        float Atp = 0.0f, Adp = 0.0f, Amp = 0.0f;
+        if (A.size() != 3 || !ToFloat(A[0], Atp) || !ToFloat(A[1], Adp) || !ToFloat(A[2], Amp)) return Fail("usage: <name> charge <ATP> <ADP> <AMP>");
+        EEukaryoticEnergyStatus Status = EEukaryoticEnergyStatus::Invalid;
+        const float Charge = C.CalculateEnergyCharge(Atp, Adp, Amp, Status);
+        static const char* const Names[] = { "normal", "stressed", "critical", "invalid" };
+        std::printf("energy-charge %.4f  %s\n", Charge, Names[static_cast<int>(Status)]);
+        return Status != EEukaryoticEnergyStatus::Invalid ? true : Fail("invalid concentrations");
+    }
+    if (Verb == "latency")
+    {
+        if (A.size() != 2) return Fail("usage: <name> latency <module> <method>");
+        const float Seconds = C.GetApiLatencySeconds(FName(A[0].c_str()), FName(A[1].c_str()));
+        if (Seconds < 0.0f) return Fail("the contract has no method " + A[0] + "." + A[1]);
+        std::printf("%s.%s  %g s\n", A[0].c_str(), A[1].c_str(), Seconds);
+        return true;
+    }
+    if (Verb == "reset")
+    {
+        C.ResetCell();
+        return true;
+    }
+    return UnknownVerb(Verb, "UEukaryoticCellComponent", "state set disturb param raise clear rate charge latency reset");
+}
+#endif
+
 bool Probe(FHosted& O, const std::string& Verb, const FArgs& A)
 {
+#ifdef DTE_HAS_UEukaryoticCellComponent
+    if (auto* C = dynamic_cast<UEukaryoticCellComponent*>(O.Component)) return ProbeEukaryoticCell(*C, Verb, A);
+#endif
 #ifdef DTE_HAS_UTimeCrystalNeuronComponent
     if (auto* C = dynamic_cast<UTimeCrystalNeuronComponent*>(O.Component)) return ProbeTimeCrystal(*C, Verb, A);
 #endif
@@ -379,6 +501,7 @@ void Help()
         "  UTimeCrystalNeuronComponent  state scales roles perturb perturb-stream sync advance reset set\n"
         "  UGamingMasterySystem         skill practice flow state\n"
         "  UMasteryEmbodimentComponent  use persona cue state\n"
+        "  UEukaryoticCellComponent     state set disturb param raise clear rate charge latency reset\n"
         "lines starting with # are comments\n");
 }
 

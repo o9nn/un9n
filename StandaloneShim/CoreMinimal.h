@@ -1110,6 +1110,12 @@ enum class ELogVerbosity { NoLogging, Fatal, Error, Warning, Display, Log, Verbo
 // =============================================================================
 
 #define TEXT(x) x
+// String conversions. TCHAR is char here, so these are the identity; in the engine they return a
+// temporary that lives until the end of the full expression, so use them only as an argument.
+#define TCHAR_TO_UTF8(x) (x)
+#define UTF8_TO_TCHAR(x) (x)
+#define TCHAR_TO_ANSI(x) (x)
+#define ANSI_TO_TCHAR(x) (x)
 #define TEXTVIEW(x) x
 
 #define FORCEINLINE inline

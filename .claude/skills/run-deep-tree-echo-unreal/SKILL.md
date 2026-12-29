@@ -37,7 +37,7 @@ tmux -V                     # only for the interactive REPL
 About 12 s cold on 4 cores, 2 s when nothing changed. Expected output:
 
 ```
-built 18/21 translation units, 9 component classes, 5 generated.h stubs
+built 19/22 translation units, 10 component classes, 5 generated.h stubs
 not hosted: Source/DeepTreeEcho/MetaHumanDNABinding.cpp (no stand-in for engine header Misc/Paths.h)
 not hosted: Source/DeepTreeEchoAvatar/Private/AGICoreCommunication.cpp (no stand-in for engine header Kismet/KismetMathLibrary.h)
 not hosted: Source/DeepTreeEchoAvatar/Private/AGIPCGManager.cpp (no stand-in for engine header PCGComponent.h)
@@ -106,6 +106,7 @@ evidence.
 | `UTimeCrystalNeuronComponent` | `state`, `scales`, `roles <step>`, `perturb <scale> <turns>`, `perturb-stream <perceiving\|acting\|reflecting> <turns>`, `sync <step> [phase]`, `advance <seconds>`, `reset`, `set <step-duration\|entrainment\|self-clocked> <value>` |
 | `UGamingMasterySystem` | `skill <id> [proficiency]`, `practice <id> <score> <minutes>`, `flow <performance> <challenge>`, `state` |
 | `UMasteryEmbodimentComponent` | `use <mastery object>`, `persona <default\|melody\|aion\|toga>`, `cue <magnitude>`, `state` |
+| `UEukaryoticCellComponent` | `state`, `set <calcium\|camp\|ip3\|atp-adp\|ros> <value>`, `disturb <variable> <delta>`, `param <organelle> <parameter> [value]`, `raise <trigger text>`, `clear <trigger text>`, `rate <enzyme> <substrate uM> [inhibitor=uM ...]`, `charge <ATP> <ADP> <AMP>`, `latency <module> <method>`, `reset` |
 
 The other six classes can be spawned and ticked but have no verbs yet. To add some, write a
 `Probe<Class>` function in `host.cpp` beside the existing three and call it from `Probe()`. Guard it
@@ -127,7 +128,7 @@ sleep 0.5; tmux capture-pane -t dte -p
 tmux send-keys -t dte 'quit' Enter
 ```
 
-**With sanitizers** (about 35 s to build; use a separate build directory). All 9 classes pass:
+**With sanitizers** (about 35 s to build; use a separate build directory). All 10 classes pass:
 
 ```bash
 DTE_HOST_BUILD=/tmp/dte-unreal-host-san \
@@ -153,7 +154,7 @@ g++ -std=c++17 -O2 -I DeepTreeEcho/Mastery/Tests/StandaloneShim -o /tmp/harness 
 ```
 
 Runs every engine-free check the repo has, about 45 s: `DeepTreeEcho/Tests/run_all.sh --syntax`
-(18 harnesses), each `Scripts/verify-*.sh`, and `Scripts/uht_parity_check.py`. Expected last line:
+(19 harnesses), each `Scripts/verify-*.sh`, and `Scripts/uht_parity_check.py`. Expected last line:
 `check: 0 failed`.
 
 ## The real engine
@@ -171,7 +172,7 @@ account linked to Epic Games). It cannot be reproduced in a cloud session: see G
 - **The engine image is private.** `ghcr.io/v2/epicgames/unreal-engine/manifests/dev-slim-5.3.2`
   answers 401 without Epic-linked credentials. The `docker` client is installed but no daemon is
   running (`/var/run/docker.sock` is missing), and there is no `dotnet`.
-- **Only `Source/` is built.** That is 21 translation units. The 106 `.cpp` files under
+- **Only `Source/` is built.** That is 22 translation units. The 106 `.cpp` files under
   `DeepTreeEcho/` and the 87 under `UnrealEcho/` sit outside every module directory, so neither
   UnrealBuildTool nor this driver compiles them. A component implemented there cannot be spawned.
 - **The host uses the include paths from `Build.cs`, not `-I DeepTreeEcho`.** The repo's
