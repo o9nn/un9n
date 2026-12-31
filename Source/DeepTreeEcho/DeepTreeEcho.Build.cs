@@ -66,6 +66,10 @@ public class DeepTreeEcho : ModuleRules
 				Path.Combine(DeepTreeEchoRoot, "GameTraining"),
 				Path.Combine(DeepTreeEchoRoot, "Mastery"),
 				Path.Combine(DeepTreeEchoRoot, "Fractal"),
+				// Time crystal neuron: header-only core, compiled via TimeCrystalNeuronComponent.cpp
+				Path.Combine(DeepTreeEchoRoot, "TimeCrystal"),
+				// EukaryoticML cell: header-only core, compiled via EukaryoticCellComponent.cpp
+				Path.Combine(DeepTreeEchoRoot, "EukaryoticML"),
 			}
 		);
 

@@ -131,7 +131,7 @@ if [[ "${DO_SYNTAX}" -eq 1 ]]; then
         ((SYNTAX_ERRORS++))
       fi
     fi
-  done < <(find "${ROOT}/Mastery" -name '*.h' -not -path '*/StandaloneShim/*' | sort)
+  done < <(find "${ROOT}/Mastery" "${ROOT}/TimeCrystal" "${ROOT}/EukaryoticML" -name '*.h' -not -path '*/StandaloneShim/*' | sort)
   echo "  headers with real syntax errors: ${SYNTAX_ERRORS}"
   ((FAILED += SYNTAX_ERRORS))
 fi

@@ -1,7 +1,9 @@
-# Time crystal neuron: Deep Tree Echo mapping
+# Measured time scales
 
 Maps the nine temporal scales of the time crystal neuron (Nanobrain Fig 6.14) onto processes that
-actually run in this repo. The table lives in `TimeCrystalNeuron.h`; this page explains it.
+actually run in this repo. It is the
+companion to `../TimeCrystal/`, which adds a new oscillator clock from the generated model; this
+adds no clock, only measurements of what was already running. The table lives in `MeasuredTimeScales.h`; this page explains it.
 
 | Scale | Process | Period | Component | How the period is known |
 |---|---|---|---|---|
@@ -33,11 +35,11 @@ actually run in this repo. The table lives in `TimeCrystalNeuron.h`; this page e
 - Component names are analogies chosen by function. Only the periods are tested.
 - Pose-dependent periods are for the neutral pose: a sharper player reacts faster, for example.
 - **There are two 12-step cycles.** `Cognitive/CognitiveCycleManager` takes 0.1 s per step;
-  `Core/DeepTreeEchoCore` declares 1 s per step.
+  `Core/DeepTreeEchoCore` declares 1 s per step, which is the length `../TimeCrystal/` uses.
 
 Run the checks:
 
 ```bash
-./DeepTreeEcho/Tests/run_all.sh        # includes StandaloneTimeCrystalNeuron
+./DeepTreeEcho/Tests/run_all.sh        # includes StandaloneMeasuredTimeScales
 ./Scripts/verify-engine-clocks.sh      # cognitive cycle, Sys6 and OpenCog clocks
 ```

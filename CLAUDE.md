@@ -20,8 +20,10 @@ un9n/
 │   ├── Avatar/             # Avatar evolution system
 │   ├── ActiveInference/    # Predictive processing
 │   ├── Entelechy/          # Goal-directed behavior
+│   ├── EukaryoticML/       # Cell homeostasis from the EML contract: energy, stress, pathologies
 │   ├── Metamodel/          # Meta-cognitive systems
 │   ├── System5/            # Viable system model
+│   ├── TimeCrystal/        # Time crystal neuron: 9 nested oscillators clocking the cycle
 │   └── Wisdom/             # Higher-order cognition
 │
 ├── MetaHuman-DNA-Calibration/  # MetaHuman rig and expression system
@@ -101,6 +103,8 @@ Execution contexts follow rooted tree enumeration:
 | `UDeepTreeEchoReservoir` | `DeepTreeEcho/Reservoir/` | ESN integration with hierarchical processing |
 | `UEmbodiedCognitionComponent` | `DeepTreeEcho/4ECognition/` | 4E cognition state management |
 | `UAvatarEvolutionSystem` | `DeepTreeEcho/Avatar/` | Ontogenetic development stages |
+| `UTimeCrystalNeuronComponent` | `Source/DeepTreeEcho/` (core in `DeepTreeEcho/TimeCrystal/`) | Multi-scale clock for the 12-step cycle |
+| `UEukaryoticCellComponent` | `Source/DeepTreeEcho/` (core in `DeepTreeEcho/EukaryoticML/`) | Cell homeostasis: Energy and Stress signals, pathology detection |
 | `DNACalib` | `MetaHuman-DNA-Calibration/dnacalib/` | DNA file manipulation and calibration |
 | `DNAViewer` | `MetaHuman-DNA-Calibration/dna_viewer/` | Maya rig generation from DNA |
 
@@ -140,6 +144,8 @@ Execution contexts follow rooted tree enumeration:
 | Bioluminescence System | Complete |
 | Pose State Machine | Complete |
 | DNA → Body Schema Binding | Complete |
+| Time Crystal Neuron | Complete (standalone-tested; not yet built with UBT) |
+| EukaryoticML Cell | Homeostasis and pathologies complete (standalone-tested; not yet built with UBT); the contract's 30 API methods are tabulated, not implemented |
 | Memory Integration | In Progress |
 | OpenCog Integration | Planned |
 
@@ -153,6 +159,8 @@ Execution contexts follow rooted tree enumeration:
 - `INTEGRATION_SUMMARY.md` - Executive summary
 - `Documentation/MetaHuman/METAHUMAN_IMPLEMENTATION.md` - MetaHuman avatar implementation
 - `Documentation/MetaHuman/BLUEPRINT_SETUP.md` - Blueprint wiring recipe
+- `DeepTreeEcho/TimeCrystal/README.md` - Time crystal neuron: mapping, behaviour, regeneration
+- `DeepTreeEcho/EukaryoticML/README.md` - EukaryoticML cell: what is built from the contract, and what the contract gets wrong
 
 ## Common Tasks
 

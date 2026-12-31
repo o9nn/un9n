@@ -1,8 +1,11 @@
-// TimeCrystalNeuron.h
+// MeasuredTimeScales.h
 // Deep Tree Echo mapped onto the time crystal neuron's nine temporal scales (Nanobrain Fig 6.14).
 //
-// The generic generator only prefixes labels ("deep tree echo agent_Ax"). This maps each scale to
-// a process that actually runs in this repo, and records how its period is known:
+// Companion to DeepTreeEcho/TimeCrystal/, which adds a NEW nine-oscillator clock from the generated
+// model. This file adds no clock: it records which EXISTING processes run at each scale, and how
+// each period is known. (Keep the file names distinct: both directories are on the module's
+// include path, so two headers with one name would shadow each other.)
+//
 //
 //   Measured - a test runs the real code and times it.
 //   Declared - the constant is read from the source, but the code is not run (it does not build
@@ -14,14 +17,14 @@
 // The component names (AIS[3], Se-n, ...) are analogies chosen by function. Only the periods are
 // tested; nothing here claims that the code is biologically equivalent.
 //
-// Tests: Tests/StandaloneTimeCrystalNeuron.cpp (mastery processes, declared constants, structure)
+// Tests: Tests/StandaloneMeasuredTimeScales.cpp (mastery processes, declared constants, structure)
 //        Tests/EngineClockPeriods.cpp          (engine components, via Scripts/verify-engine-clocks.sh)
 
 #pragma once
 
 #include "CoreMinimal.h"
 
-namespace TimeCrystalNeuron
+namespace MeasuredTimeScales
 {
     constexpr int32 NumScales = 9;
 

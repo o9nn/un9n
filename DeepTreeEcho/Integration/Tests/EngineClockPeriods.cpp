@@ -1,5 +1,5 @@
 // EngineClockPeriods.cpp
-// Times the real engine components in TimeCrystalNeuron.h, and OpenCogBridge's 12-level clock.
+// Times the real engine components in MeasuredTimeScales.h, and OpenCogBridge's 12-level clock.
 //
 // Not named Standalone*.cpp because it needs the engine stand-ins in the top-level StandaloneShim/,
 // not the minimal shim the other harnesses use. Run it with Scripts/verify-engine-clocks.sh.
@@ -11,7 +11,7 @@
 #include "Cognitive/CognitiveCycleManager.cpp"
 #include "Sys6/Sys6OperadEngine.cpp"
 #include "Integration/OpenCogBridge.cpp"
-#include "Integration/TimeCrystalNeuron.h"
+#include "Integration/MeasuredTimeScales.h"
 
 static int TestsFailed = 0;
 static void Check(bool bCond, const std::string& Label)
@@ -21,7 +21,7 @@ static void Check(bool bCond, const std::string& Label)
 }
 static void Timed(const char* Id, double Measured)
 {
-    const TimeCrystalNeuron::FProcess* P = TimeCrystalNeuron::Find(Id);
+    const MeasuredTimeScales::FProcess* P = MeasuredTimeScales::Find(Id);
     char Buf[160];
     std::snprintf(Buf, sizeof(Buf), "%-16s table %.3f s, measured %.3f s", Id, P ? P->Period : -1.0f, Measured);
     Check(P && std::fabs(Measured / P->Period - 1.0) < 0.01, Buf);

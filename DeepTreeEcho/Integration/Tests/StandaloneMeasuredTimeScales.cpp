@@ -1,5 +1,5 @@
-// StandaloneTimeCrystalNeuron.cpp
-// Does each process in TimeCrystalNeuron.h really run at the period the table gives it?
+// StandaloneMeasuredTimeScales.cpp
+// Does each process in MeasuredTimeScales.h really run at the period the table gives it?
 //
 // Mastery processes are timed by running the real driver and binding. Processes whose code does
 // not build standalone are Declared, and only their source constant is checked. The engine clocks
@@ -14,7 +14,7 @@
 #include <set>
 #include <string>
 
-#include "../TimeCrystalNeuron.h"
+#include "../MeasuredTimeScales.h"
 #include "../../Mastery/Providers/MasteryEmbodimentDriver.h"
 #include "../../Mastery/MasteryEmbodimentBinding.cpp"
 
@@ -27,7 +27,7 @@ void Check(bool bCond, const std::string& Label)
     if (!bCond) ++TestsFailed;
 }
 
-using namespace TimeCrystalNeuron;
+using namespace MeasuredTimeScales;
 
 /** Processes timed by EngineClockPeriods.cpp instead of here. */
 const std::set<std::string> EngineTimed = { "cognitive_step", "stream_handoff", "cognitive_cycle", "sys6_step", "sys6_cycle" };
@@ -58,7 +58,7 @@ template <typename F> float OscillationPeriod(F&& Sample, float Seconds, float D
 std::string RepoFile(const char* Path)
 {
     std::string Here = __FILE__;
-    const std::string Tail = "DeepTreeEcho/Integration/Tests/StandaloneTimeCrystalNeuron.cpp";
+    const std::string Tail = "DeepTreeEcho/Integration/Tests/StandaloneMeasuredTimeScales.cpp";
     const size_t At = Here.rfind(Tail);
     std::ifstream In((At == std::string::npos ? std::string("../../../") : Here.substr(0, At)) + Path);
     return std::string(std::istreambuf_iterator<char>(In), std::istreambuf_iterator<char>());
@@ -181,6 +181,6 @@ int main()
         Check(Domains[0] > 0 && Domains[1] > 0 && Domains[2] > 0, "input, integration and output are all represented");
     }
 
-    std::printf("\n%s\n", TestsFailed == 0 ? "=== TimeCrystalNeuron=success ===" : "=== FAILURES PRESENT ===");
+    std::printf("\n%s\n", TestsFailed == 0 ? "=== MeasuredTimeScales=success ===" : "=== FAILURES PRESENT ===");
     return TestsFailed;
 }
