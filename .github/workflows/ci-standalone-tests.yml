@@ -21,6 +21,7 @@ on:
       - 'Source/DeepTreeEcho/**'
       - 'StandaloneShim/**'
       - 'Scripts/verify-mastery-module.sh'
+      - 'Scripts/verify-engine-clocks.sh'
       - 'Scripts/verify-timecrystal-module.sh'
       - 'Scripts/verify-eukaryoticml-module.sh'
       - '.github/workflows/ci-standalone-tests.yml'
@@ -31,6 +32,7 @@ on:
       - 'Source/DeepTreeEcho/**'
       - 'StandaloneShim/**'
       - 'Scripts/verify-mastery-module.sh'
+      - 'Scripts/verify-engine-clocks.sh'
       - 'Scripts/verify-timecrystal-module.sh'
       - 'Scripts/verify-eukaryoticml-module.sh'
       - '.github/workflows/ci-standalone-tests.yml'
@@ -91,6 +93,12 @@ jobs:
         run: |
           chmod +x Scripts/verify-mastery-module.sh
           ./Scripts/verify-mastery-module.sh
+
+      # Runs the real cognitive-cycle, Sys6 and OpenCog clocks and times them.
+      - name: Time engine clocks
+        run: |
+          chmod +x Scripts/verify-engine-clocks.sh
+          ./Scripts/verify-engine-clocks.sh
 
       # The time crystal neuron: the component against StandaloneShim/, and the generated data
       # header against the model JSON it claims to come from. Not a UBT build either.
